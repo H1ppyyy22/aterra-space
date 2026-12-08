@@ -1,0 +1,30 @@
+// use prisma-8
+
+model Team {
+  id        Int      @id @default(autoincrement())
+  teamName  String
+  group     String
+  
+  player1   String
+  id1       String
+  tg1       String
+  
+  player2   String
+  id2       String
+  tg2       String
+  
+  player3   String
+  id3       String
+  tg3       String
+  
+  player4   String
+  id4       String
+  tg4       String
+  
+  player5   String
+  id5       String
+  tg5       String
+  
+  manager   String?
+  createdAt DateTime @default(now())
+}

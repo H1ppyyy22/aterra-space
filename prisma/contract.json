@@ -15,16 +15,6 @@
         "models": {
           "Team": {
             "fields": {
-              "createdAt": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/timestamptz-date@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "precision": 3
-                  }
-                }
-              },
               "group": {
                 "nullable": false,
                 "type": {
@@ -162,9 +152,6 @@
             "relations": {},
             "storage": {
               "fields": {
-                "createdAt": {
-                  "column": "createdAt"
-                },
                 "group": {
                   "column": "group"
                 },
@@ -238,18 +225,6 @@
           "table": {
             "Team": {
               "columns": {
-                "createdAt": {
-                  "codecId": "pg/timestamptz-date@1",
-                  "dataType": "pg/timestamptz",
-                  "default": {
-                    "expression": "now()",
-                    "kind": "function"
-                  },
-                  "nullable": false,
-                  "typeParams": {
-                    "precision": 3
-                  }
-                },
                 "group": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -365,7 +340,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e3cdb90836ead0eb49b2a4d939f29e4f50b777e21d37b222be93f470a241ab37"
+    "storageHash": "e382baf2bca50870bb6f9b5cf7074beb98149fa1623aa4f36c637f51aeede6be"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

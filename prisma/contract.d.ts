@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'e3cdb90836ead0eb49b2a4d939f29e4f50b777e21d37b222be93f470a241ab37'>;
+  StorageHashBase<'e382baf2bca50870bb6f9b5cf7074beb98149fa1623aa4f36c637f51aeede6be'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
@@ -304,7 +304,6 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 
 export namespace Models {
   export type public_Team = {
-    createdAt: FieldOutputTypes['public']['Team']['createdAt'];
     group: FieldOutputTypes['public']['Team']['group'];
     id: FieldOutputTypes['public']['Team']['id'];
     id1: FieldOutputTypes['public']['Team']['id1'];
@@ -354,14 +353,6 @@ type ContractBase = Omit<
           readonly table: {
             readonly Team: {
               columns: {
-                readonly createdAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-date@1';
-                  readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
-                  readonly typeParams: { readonly precision: 3 };
-                  readonly many: false;
-                };
                 readonly group: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -505,14 +496,6 @@ type ContractBase = Omit<
         readonly models: {
           readonly Team: {
             readonly fields: {
-              readonly createdAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-date@1';
-                  readonly typeParams: { readonly precision: 3 };
-                };
-              };
               readonly group: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -595,7 +578,6 @@ type ContractBase = Omit<
               readonly table: 'Team';
               readonly namespaceId: 'public';
               readonly fields: {
-                readonly createdAt: { readonly column: 'createdAt' };
                 readonly group: { readonly column: 'group' };
                 readonly id: { readonly column: 'id' };
                 readonly id1: { readonly column: 'id1' };

@@ -26,5 +26,4 @@ model Team {
   tg5       String?
   
   manager   String?
-  createdAt DateTime @default(now())
 }

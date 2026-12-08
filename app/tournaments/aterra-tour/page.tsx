@@ -22,7 +22,6 @@ export default function AterraTour() {
     Array(5).fill({ name: "", id: "", tg: "" })
   );
 
-  // Массив с группами и их временем
   const groups = [
     { id: "A", time: "18:00 МСК" },
     { id: "B", time: "21:00 МСК" },
@@ -83,7 +82,6 @@ export default function AterraTour() {
           <div className="flex flex-col items-center">
             <h2 className="text-xl mb-6 text-white">Выберите группу для участия:</h2>
             
-            {/* Сетка 2x2 для 4-х групп */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-lg">
               {groups.map((g) => (
                 <button
@@ -128,22 +126,22 @@ export default function AterraTour() {
                   
                   <div className="flex flex-col gap-2">
                     <input
-                      type="text" required value={player.name} 
+                      type="text" required={index < 3} value={player.name} 
                       onChange={(e) => handlePlayerChange(index, "name", e.target.value)}
                       className="w-full px-3 py-1.5 text-sm border rounded bg-zinc-800 border-zinc-700 text-white focus:ring-1 focus:ring-blue-500"
-                      placeholder="Никнейм в PUBG"
+                      placeholder={`Никнейм в PUBG ${index >= 3 ? '(необязательно)' : ''}`}
                     />
                     <input
-                      type="text" required value={player.id} 
+                      type="text" required={index < 3} value={player.id} 
                       onChange={(e) => handlePlayerChange(index, "id", e.target.value)}
                       className="w-full px-3 py-1.5 text-sm border rounded bg-zinc-800 border-zinc-700 text-white focus:ring-1 focus:ring-blue-500"
-                      placeholder="PUBG ID (цифры)"
+                      placeholder={`PUBG ID ${index >= 3 ? '(необязательно)' : ''}`}
                     />
                     <input
-                      type="text" required value={player.tg} 
+                      type="text" required={index < 3} value={player.tg} 
                       onChange={(e) => handlePlayerChange(index, "tg", e.target.value)}
                       className="w-full px-3 py-1.5 text-sm border rounded bg-zinc-800 border-zinc-700 text-white focus:ring-1 focus:ring-blue-500"
-                      placeholder="Telegram (@username)"
+                      placeholder={`Telegram (@username) ${index >= 3 ? '(необязательно)' : ''}`}
                     />
                   </div>
                 </div>

@@ -17,13 +17,13 @@ model Team {
   id3       String
   tg3       String
   
-  player4   String
-  id4       String
-  tg4       String
+  player4   String?
+  id4       String?
+  tg4       String?
   
-  player5   String
-  id5       String
-  tg5       String
+  player5   String?
+  id5       String?
+  tg5       String?
   
   manager   String?
   createdAt DateTime @default(now())

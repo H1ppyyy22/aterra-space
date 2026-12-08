@@ -61,14 +61,14 @@
                 }
               },
               "id4": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
               "id5": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -103,14 +103,14 @@
                 }
               },
               "player4": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
               "player5": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -145,14 +145,14 @@
                 }
               },
               "tg4": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
               "tg5": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -282,12 +282,12 @@
                 "id4": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 },
                 "id5": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 },
                 "manager": {
                   "codecId": "pg/text@1",
@@ -312,12 +312,12 @@
                 "player4": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 },
                 "player5": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 },
                 "teamName": {
                   "codecId": "pg/text@1",
@@ -342,12 +342,12 @@
                 "tg4": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 },
                 "tg5": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 }
               },
               "foreignKeys": [],
@@ -365,7 +365,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "a36455cf48693707299dbb48a32d642644e3b9f8ea374eae9fbd1464c582aef4"
+    "storageHash": "e3cdb90836ead0eb49b2a4d939f29e4f50b777e21d37b222be93f470a241ab37"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

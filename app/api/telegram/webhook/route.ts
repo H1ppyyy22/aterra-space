@@ -10,7 +10,18 @@ const SPONSOR_CHANNELS = [
   //{ id: "@atr_uc_bot", name: "UC bot" },
 ];
 
-interface TeamRow { id: number; teamName: string; group: string; }
+interface TeamRow {
+  id: number;
+  teamName: string;
+  group: string;
+  player1: string; id1: string; tg1: string;
+  player2: string | null; id2: string | null; tg2: string | null;
+  player3: string | null; id3: string | null; tg3: string | null;
+  player4: string | null; id4: string | null; tg4: string | null;
+  player5: string | null; id5: string | null; tg5: string | null;
+  manager: string | null;
+}
+
 interface UserData {
   teamName?: string; group?: string;
   player1?: string | null; id1?: string | null; tg1?: string | null;
@@ -49,16 +60,37 @@ async function checkSubscription(userId: string, token: string) {
   return { allSubscribed: unsubscribed.length === 0, unsubscribed };
 }
 
-// Главное меню
-function getMainMenu(isAdmin: boolean): InlineKeyboardMarkup {
-  const keyboard: InlineKeyboardButton[][] = [
-    [{ text: "📅 Расписание", callback_data: "menu_schedule" }],
-    [{ text: "📝 Подать заявку", callback_data: "menu_register" }]
-  ];
-  if (isAdmin) {
-    keyboard.push([{ text: "👑 Админ-панель", callback_data: "menu_admin" }]);
+// Функция для форматирования списка команд в группе
+async function getGroupView(grp: string, db: Client) {
+  const res = await db.query('SELECT * FROM "Team" WHERE "group" = $1 ORDER BY id ASC', [grp]);
+  const teams = res.rows as TeamRow[];
+  
+  let text = `📋 Команды в группе ${grp} (${teams.length}):\n\n`;
+  
+  if (teams.length === 0) {
+    text += "Группа пуста.";
+  } else {
+    teams.forEach((t, i) => {
+      text += `*${i + 1}. ${t.teamName}*\n`;
+      text += `👤 Менеджер: ${t.manager || "нет"}\n`;
+      text += `🎮 Состав:\n`;
+      text += `1. ${t.player1} (ID: ${t.id1}, TG: ${t.tg1})\n`;
+      if (t.player2) text += `2. ${t.player2} (ID: ${t.id2}, TG: ${t.tg2})\n`;
+      if (t.player3) text += `3. ${t.player3} (ID: ${t.id3}, TG: ${t.tg3})\n`;
+      if (t.player4) text += `4. ${t.player4} (ID: ${t.id4}, TG: ${t.tg4})\n`;
+      if (t.player5) text += `5. ${t.player5} (ID: ${t.id5}, TG: ${t.tg5})\n`;
+      text += `\n`;
+    });
   }
-  return { inline_keyboard: keyboard };
+
+  const markup: InlineKeyboardMarkup = {
+    inline_keyboard: [
+      [{ text: `🗑 Очистить группу ${grp}`, callback_data: `admin_clear_${grp}` }],
+      [{ text: "⬅️ Назад в админку", callback_data: "menu_admin" }]
+    ]
+  };
+
+  return { text, markup };
 }
 
 export async function POST(request: Request) {
@@ -92,37 +124,47 @@ export async function POST(request: Request) {
 
       if (data === "menu_main") {
         newText = `👋 Главное меню:`;
-        newMarkup = getMainMenu(isAdmin);
+        newMarkup = {
+          inline_keyboard: [
+            [{ text: "📅 Расписание", callback_data: "menu_schedule" }],
+            [{ text: "📝 Подать заявку", callback_data: "menu_register" }],
+            ...(isAdmin ? [[{ text: "👑 Админ-панель", callback_data: "menu_admin" }]] : [])
+          ]
+        };
       } 
       else if (data === "menu_schedule") {
         newText = `📅 Расписание турнира ATERRA TOUR:\n\n🕕 Группа A - 18:00 МСК\n🕘 Группа B - 21:00 МСК\n🕕 Группа C - 18:00 МСК\n🕘 Группа D - 21:00 МСК`;
-        newMarkup = { inline_keyboard: [[{ text: "⬅️ Назад в меню", callback_data: "menu_main" }]] };
+        newMarkup = { inline_keyboard: [[{ text: "⬅️ Назад", callback_data: "menu_main" }]] };
       }
+      // АДМИН-ПАНЕЛЬ (ВЫБОР ГРУПП)
       else if (data === "menu_admin" && isAdmin) {
-        newText = `👑 Админ-панель:`;
+        newText = `👑 Админ-панель. Выберите группу:`;
         newMarkup = {
           inline_keyboard: [
-            [{ text: "📋 Список команд", callback_data: "admin_teams" }],
-            [{ text: "🧹 Очистить группу A", callback_data: "admin_clear_A" }],
-            [{ text: "🧹 Очистить группу B", callback_data: "admin_clear_B" }],
-            [{ text: "🧹 Очистить группу C", callback_data: "admin_clear_C" }],
-            [{ text: "🧹 Очистить группу D", callback_data: "admin_clear_D" }],
-            [{ text: "⬅️ Назад", callback_data: "menu_main" }]
+            [{ text: "🅰️ Группа A", callback_data: "admin_group_A" }, { text: "🅱️ Группа B", callback_data: "admin_group_B" }],
+            [{ text: "©️ Группа C", callback_data: "admin_group_C" }, { text: "🇩 Группа D", callback_data: "admin_group_D" }],
+            [{ text: "⬅️ Назад в меню", callback_data: "menu_main" }]
           ]
         };
       }
-      else if (data === "admin_teams" && isAdmin) {
-        const res = await db.query('SELECT * FROM "Team" ORDER BY id ASC');
-        const teams = res.rows as TeamRow[];
-        newText = teams.length === 0 ? "Пока нет зарегистрированных команд." : `📋 Зарегистрированные команды (${teams.length}):\n\n`;
-        teams.forEach((t, i) => { newText += `${i + 1}. ${t.teamName} (Группа ${t.group})\n`; });
-        newMarkup = { inline_keyboard: [[{ text: "⬅️ Назад", callback_data: "menu_admin" }]] };
+      // ПРОСМОТР КОНКРЕТНОЙ ГРУППЫ
+      else if (data.startsWith("admin_group_") && isAdmin) {
+        const grp = data.replace("admin_group_", "");
+        const view = await getGroupView(grp, db);
+        newText = view.text;
+        newMarkup = view.markup;
       }
+      // ОЧИСТКА ГРУППЫ
       else if (data.startsWith("admin_clear_") && isAdmin) {
         const grp = data.replace("admin_clear_", "");
-        const deleteRes = await db.query('DELETE FROM "Team" WHERE "group" = $1', [grp]);
-        newText = `✅ Группа ${grp} очищена. Удалено команд: ${deleteRes.rowCount || 0}.`;
-        newMarkup = { inline_keyboard: [[{ text: "⬅️ Назад", callback_data: "menu_admin" }]] };
+        await db.query('DELETE FROM "Team" WHERE "group" = $1', [grp]);
+        await fetch(`https://api.telegram.org/bot${token}/answerCallbackQuery`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ callback_query_id: queryId, text: `Группа ${grp} очищена!`, show_alert: true })
+        });
+        const view = await getGroupView(grp, db); // Обновляем вид
+        newText = view.text;
+        newMarkup = view.markup;
       }
       // НАЧАЛО РЕГИСТРАЦИИ
       else if (data === "menu_register") {
@@ -130,7 +172,7 @@ export async function POST(request: Request) {
         newText = "📝 Шаг 1 из 7. Введите название вашей команды текстом:\n(или нажмите кнопку отмены)";
         newMarkup = { inline_keyboard: [[{ text: "❌ Отменить", callback_data: "menu_cancel" }]] };
       }
-      // ВЫБОР ГРУППЫ
+      // ВЫБОР ГРУППЫ ПРИ РЕГИСТРАЦИИ
       else if (data.startsWith("group_")) {
         const grp = data.replace("group_", "");
         const stateRes = await db.query('SELECT * FROM "UserState" WHERE "telegramId" = $1', [chatId]);
@@ -143,15 +185,50 @@ export async function POST(request: Request) {
           newText = `✅ Выбрана группа ${grp}.\n\n📝 Шаг 3 из 7. Введите Игрока 1 (Капитан) в формате:\n\`Ник | PUBG_ID | @telegram\`\nПример: \`Ezik | 12345678 | @ezik\``;
           newMarkup = { inline_keyboard: [[{ text: "❌ Отменить", callback_data: "menu_cancel" }]] };
         } else {
-          newText = "❌ Ошибка. Начните регистрацию заново.";
-          newMarkup = getMainMenu(isAdmin);
+          newText = "❌ Ошибка сессии. Начните регистрацию заново.";
+          newMarkup = { inline_keyboard: [[{ text: "📝 Подать заявку", callback_data: "menu_register" }], [{ text: "⬅️ В меню", callback_data: "menu_main" }]] };
         }
       }
-      // ОТМЕНА
+      // ПРОПУСК МЕНЕДЖЕРА
+      else if (data === "skip_manager") {
+        const stateRes = await db.query('SELECT * FROM "UserState" WHERE "telegramId" = $1', [chatId]);
+        const userState = stateRes.rows[0];
+        if (userState && userState.state === "REG_MANAGER") {
+          const uData = JSON.parse(userState.data);
+          uData.manager = null;
+          await db.query('UPDATE "UserState" SET "state" = $1, "data" = $2 WHERE "telegramId" = $3', ["AWAITING_SUB_CHECK", JSON.stringify(uData), chatId]);
+          
+          const { allSubscribed, unsubscribed } = await checkSubscription(chatId, token);
+          if (allSubscribed) {
+            await db.query(
+              `INSERT INTO "Team" ("teamName", "group", "player1", "id1", "tg1", "player2", "id2", "tg2", "player3", "id3", "tg3", "player4", "id4", "tg4", "player5", "id5", "tg5", "manager") 
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
+              [uData.teamName, uData.group, uData.player1, uData.id1, uData.tg1, uData.player2 || null, uData.id2 || null, uData.tg2 || null, uData.player3 || null, uData.id3 || null, uData.tg3 || null, uData.player4 || null, uData.id4 || null, uData.tg4 || null, uData.player5 || null, uData.id5 || null, uData.tg5 || null, null]
+            );
+            await db.query('DELETE FROM "UserState" WHERE "telegramId" = $1', [chatId]);
+            newText = `✅ Команда "${uData.teamName}" (Группа ${uData.group}) успешно зарегистрирована!`;
+            newMarkup = { inline_keyboard: [[{ text: "⬅️ В главное меню", callback_data: "menu_main" }]] };
+          } else {
+            newText = `❌ Для завершения регистрации подпишитесь на каналы:\n\n`;
+            newMarkup = { inline_keyboard: [] };
+            for (const channel of SPONSOR_CHANNELS) {
+              if (unsubscribed.includes(channel.name)) {
+                newText += `- ${channel.name}\n`;
+                newMarkup.inline_keyboard.push([{ text: `📢 ${channel.name}`, url: `https://t.me/${channel.id.replace('@', '')}` }]);
+              }
+            }
+            newMarkup.inline_keyboard.push([{ text: "✅ Я подписался", callback_data: "check_sub" }]);
+          }
+        } else {
+          newText = "❌ Ошибка сессии. Начните заново.";
+          newMarkup = { inline_keyboard: [[{ text: "⬅️ В меню", callback_data: "menu_main" }]] };
+        }
+      }
+      // ОТМЕНА ДЕЙСТВИЯ
       else if (data === "menu_cancel") {
         await db.query('DELETE FROM "UserState" WHERE "telegramId" = $1', [chatId]);
         newText = "❌ Действие отменено.";
-        newMarkup = getMainMenu(isAdmin);
+        newMarkup = { inline_keyboard: [[{ text: "⬅️ В главное меню", callback_data: "menu_main" }]] };
       }
       // ПРОВЕРКА ПОДПИСКИ (КНОПКА "Я ПОДПИСАЛСЯ")
       else if (data === "check_sub") {
@@ -164,18 +241,11 @@ export async function POST(request: Request) {
             await db.query(
               `INSERT INTO "Team" ("teamName", "group", "player1", "id1", "tg1", "player2", "id2", "tg2", "player3", "id3", "tg3", "player4", "id4", "tg4", "player5", "id5", "tg5", "manager") 
                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
-              [
-                uData.teamName, uData.group, uData.player1, uData.id1, uData.tg1,
-                uData.player2 || null, uData.id2 || null, uData.tg2 || null,
-                uData.player3 || null, uData.id3 || null, uData.tg3 || null,
-                uData.player4 || null, uData.id4 || null, uData.tg4 || null,
-                uData.player5 || null, uData.id5 || null, uData.tg5 || null,
-                uData.manager || null
-              ]
+              [uData.teamName, uData.group, uData.player1, uData.id1, uData.tg1, uData.player2 || null, uData.id2 || null, uData.tg2 || null, uData.player3 || null, uData.id3 || null, uData.tg3 || null, uData.player4 || null, uData.id4 || null, uData.tg4 || null, uData.player5 || null, uData.id5 || null, uData.tg5 || null, uData.manager || null]
             );
             await db.query('DELETE FROM "UserState" WHERE "telegramId" = $1', [chatId]);
             newText = `✅ Отлично! Вы подписались. Команда "${uData.teamName}" зарегистрирована!`;
-            newMarkup = getMainMenu(isAdmin);
+            newMarkup = { inline_keyboard: [[{ text: "⬅️ В главное меню", callback_data: "menu_main" }]] };
           }
         } else {
           await fetch(`https://api.telegram.org/bot${token}/answerCallbackQuery`, {
@@ -217,7 +287,13 @@ export async function POST(request: Request) {
     // КОМАНДА /start (Главное меню)
     if (text === "/start") {
       replyText = `👋 Привет! Я бот турнира ATERRA TOUR. Выберите действие:`;
-      replyMarkup = getMainMenu(isAdmin);
+      replyMarkup = {
+        inline_keyboard: [
+          [{ text: "📅 Расписание", callback_data: "menu_schedule" }],
+          [{ text: "📝 Подать заявку", callback_data: "menu_register" }],
+          ...(isAdmin ? [[{ text: "👑 Админ-панель", callback_data: "menu_admin" }]] : [])
+        ]
+      };
     }
     // ОСТАЛЬНОЙ ТЕКСТ - ЭТО ЗАПОЛНЕНИЕ ШАГОВ РЕГИСТРАЦИИ
     else {
@@ -268,8 +344,13 @@ export async function POST(request: Request) {
             replyMarkup = { inline_keyboard: [[{ text: "❌ Отменить", callback_data: "menu_cancel" }]] };
           } else {
             await db.query('UPDATE "UserState" SET "state" = $1, "data" = $2 WHERE "telegramId" = $3', ["REG_MANAGER", JSON.stringify(uData), chatId]);
-            replyText = "📝 Шаг 7 из 7. Введите менеджера (или напишите /skip):";
-            replyMarkup = { inline_keyboard: [[{ text: "Пропустить (/skip)", callback_data: "menu_cancel" }]] }; // Здесь можно сделать кнопку пропуска
+            replyText = "📝 Шаг 7 из 7. Введите менеджера (или пропустите этот шаг):";
+            replyMarkup = { 
+              inline_keyboard: [
+                [{ text: "⏭ Пропустить", callback_data: "skip_manager" }],
+                [{ text: "❌ Отменить", callback_data: "menu_cancel" }]
+              ] 
+            };
           }
         }
         else if (state === "REG_MANAGER") {
@@ -286,7 +367,7 @@ export async function POST(request: Request) {
             );
             await db.query('DELETE FROM "UserState" WHERE "telegramId" = $1', [chatId]);
             replyText = `✅ Команда "${uData.teamName}" (Группа ${uData.group}) успешно зарегистрирована!`;
-            replyMarkup = getMainMenu(isAdmin);
+            replyMarkup = { inline_keyboard: [[{ text: "⬅️ В главное меню", callback_data: "menu_main" }]] };
           } else {
             replyText = `❌ Для завершения регистрации подпишитесь на каналы:\n\n`;
             replyMarkup = { inline_keyboard: [] };

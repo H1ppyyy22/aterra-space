@@ -34,8 +34,6 @@ export async function POST(request: Request) {
       replyText = `👋 Привет! Я бот турнира ATERRA TOUR.\n\nДоступные команды:\n/teams - Список зарегистрированных команд\n/schedule - Расписание групп`;
     } 
     else if (text === "/teams") {
-      // Отключаем проверку ESLint на 'any' для следующей строки, 
-      // так как в Prisma 8 есть баг с типизацией findMany
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const teams = await (db.orm.public.Team as any).findMany();
       
@@ -43,7 +41,6 @@ export async function POST(request: Request) {
         replyText = "Пока нет зарегистрированных команд.";
       } else {
         replyText = `📋 Зарегистрированные команды (${teams.length}):\n\n`;
-        // Отключаем проверку ESLint на 'any' для следующей строки
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         teams.forEach((team: any, index: number) => {
           replyText += `${index + 1}. ${team.teamName} (Группа ${team.group})\n`;
@@ -61,12 +58,17 @@ export async function POST(request: Request) {
       replyText = "Неизвестная команда. Введите /start для списка доступных команд.";
     }
 
-    // Отправляем ответ в Telegram
-    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    // Отправляем ответ в Telegram (с проверкой ошибки)
+    const tgResponse = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chat_id: chatId, text: replyText }),
     });
+
+    if (!tgResponse.ok) {
+      const errorData = await tgResponse.text();
+      console.error("Ошибка отправки в Telegram API:", errorData);
+    }
 
     return NextResponse.json({ ok: true });
   } catch (error) {

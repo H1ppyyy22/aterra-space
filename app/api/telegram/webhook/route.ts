@@ -5,7 +5,9 @@ import { Client } from "pg";
 // НАСТРОЙКИ КАНАЛОВ СПОНСОРОВ (ЗАМЕНИТЕ НА СВОИ)
 // ==========================================
 const SPONSOR_CHANNELS = [
-  { id: "@your_sponsor_channel_1", name: "Канал Aterra" }, // Публичный канал (юзернейм с @)
+  { id: "@AterraTeam_Pubg", name: "Канал Aterra Team" }, // Публичный канал (юзернейм с @)
+  { id: "@ABLOM_PUBGYT", name: "Канал Twitch Ablom" },
+  { id: "@atr_uc_bot", name: "UC bot" },
   // { id: "-1001234567890", name: "Закрытый канал" }, // Приватный канал (ID)
 ];
 

@@ -68,7 +68,26 @@ export async function POST(request: Request) {
         replyText = "Формат: /addadmin 123456789";
       }
     }
-    // 2. КОМАНДА /teams (доступна только админам)
+    // 2. КОМАНДА /removeadmin (доступна только главному админу)
+    else if (text.startsWith("/removeadmin") && isSuperAdmin) {
+      const parts = text.split(" ");
+      if (parts.length > 1) {
+        const removeAdminId = parts[1].trim();
+        if (removeAdminId === superAdminId) {
+          replyText = "❌ Вы не можете снять права с самого себя (главного админа).";
+        } else {
+          const deleteRes = await db.query('DELETE FROM "Admin" WHERE "telegramId" = $1 RETURNING *', [removeAdminId]);
+          if (deleteRes.rowCount && deleteRes.rowCount > 0) {
+            replyText = `✅ Пользователь ${removeAdminId} лишен прав администратора.`;
+          } else {
+            replyText = `⚠️ Пользователь ${removeAdminId} не найден в списке админов.`;
+          }
+        }
+      } else {
+        replyText = "Формат: /removeadmin 123456789";
+      }
+    }
+    // 3. КОМАНДА /teams (доступна только админам)
     else if (text === "/teams") {
       if (!isAdmin) {
         replyText = "⛔ У вас нет прав для просмотра этого списка.";
@@ -85,22 +104,22 @@ export async function POST(request: Request) {
         }
       }
     }
-    // 3. КОМАНДА /schedule (доступна всем)
+    // 4. КОМАНДА /schedule (доступна всем)
     else if (text === "/schedule") {
       replyText = `📅 Расписание турнира ATERRA TOUR:\n\n🕕 Группа A - 18:00 МСК\n🕘 Группа B - 21:00 МСК\n🕕 Группа C - 18:00 МСК\n🕘 Группа D - 21:00 МСК`;
     }
-    // 4. КОМАНДА /start
+    // 5. КОМАНДА /start
     else if (text === "/start") {
       replyText = `👋 Привет! Я бот турнира ATERRA TOUR.\n\n`;
-      if (isAdmin) replyText += `👑 Вы админ.\n/teams - Список команд\n/addadmin <ID> - Выдать права\n\n`;
+      if (isAdmin) replyText += `👑 Вы админ.\n/teams - Список команд\n/addadmin <ID> - Выдать права\n/removeadmin <ID> - Снять права\n\n`;
       replyText += `Доступные команды:\n/schedule - Расписание\n/register - Зарегистрировать команду\n/cancel - Отменить регистрацию`;
     }
-    // 5. НАЧАЛО РЕГИСТРАЦИИ
+    // 6. НАЧАЛО РЕГИСТРАЦИИ
     else if (text === "/register") {
       await db.query('INSERT INTO "UserState" ("telegramId", "state", "data") VALUES ($1, $2, $3) ON CONFLICT ("telegramId") DO UPDATE SET "state" = $2, "data" = $3', [chatId, "REG_TEAM_NAME", "{}"]);
       replyText = "📝 Шаг 1 из 7. Введите название вашей команды:\n(или напишите /cancel для отмены)";
     }
-    // 6. ОБРАБОТКА ШАГОВ РЕГИСТРАЦИИ
+    // 7. ОБРАБОТКА ШАГОВ РЕГИСТРАЦИИ
     else {
       const stateRes = await db.query('SELECT * FROM "UserState" WHERE "telegramId" = $1', [chatId]);
       const userState = stateRes.rows[0];
@@ -134,7 +153,7 @@ export async function POST(request: Request) {
 
           if (text === "/skip" && isOptional) {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const tempData = data as any; // Временный обход строгой типизации
+            const tempData = data as any; 
             tempData[`player${playerNum}`] = null;
             tempData[`id${playerNum}`] = null;
             tempData[`tg${playerNum}`] = null;

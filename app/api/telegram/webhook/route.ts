@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
-import postgres from "@prisma/orm-postgres/runtime";
-import { contractFromJson } from "@prisma/orm-postgres/static";
-import fs from "fs";
-import path from "path";
+import { Client } from "pg";
+
+// Описываем структуру данных, которую мы получаем из базы
+interface TeamRow {
+  id: number;
+  teamName: string;
+  group: string;
+}
 
 export async function POST(request: Request) {
   try {
@@ -17,16 +21,6 @@ export async function POST(request: Request) {
     const text = body.message.text.trim();
     const chatId = body.message.chat.id;
 
-    // Инициализируем базу данных
-    const contractPath = path.join(process.cwd(), "prisma", "contract.json");
-    const rawContract = JSON.parse(fs.readFileSync(contractPath, "utf-8"));
-    const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!;
-    
-    const db = postgres({
-      contract: contractFromJson(rawContract),
-      url: dbUrl,
-    });
-
     let replyText = "";
 
     // Обработка команд
@@ -34,15 +28,23 @@ export async function POST(request: Request) {
       replyText = `👋 Привет! Я бот турнира ATERRA TOUR.\n\nДоступные команды:\n/teams - Список зарегистрированных команд\n/schedule - Расписание групп`;
     } 
     else if (text === "/teams") {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const teams = await (db.orm.public.Team as any).findMany();
+      // Прямой SQL-запрос вместо сломанного findMany
+      const client = new Client({
+        connectionString: process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL,
+        ssl: { rejectUnauthorized: false }
+      });
+      
+      await client.connect();
+      const res = await client.query('SELECT * FROM "Team" ORDER BY id ASC');
+      await client.end();
+      
+      const teams = res.rows as TeamRow[];
       
       if (!teams || teams.length === 0) {
         replyText = "Пока нет зарегистрированных команд.";
       } else {
         replyText = `📋 Зарегистрированные команды (${teams.length}):\n\n`;
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        teams.forEach((team: any, index: number) => {
+        teams.forEach((team, index) => {
           replyText += `${index + 1}. ${team.teamName} (Группа ${team.group})\n`;
         });
       }
@@ -58,7 +60,7 @@ export async function POST(request: Request) {
       replyText = "Неизвестная команда. Введите /start для списка доступных команд.";
     }
 
-    // Отправляем ответ в Telegram (с проверкой ошибки)
+    // Отправляем ответ в Telegram
     const tgResponse = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

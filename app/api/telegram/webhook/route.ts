@@ -10,7 +10,6 @@ const SPONSOR_CHANNELS = [
   //{ id: "@atr_uc_bot", name: "UC bot" },
 ];
 
-// Текст регламента для бота
 const RULES_TEXT = `Регламент:
 
 Участие на наших турнирах означает согласие со всеми правилами и их изменениями.
@@ -77,8 +76,6 @@ const RULES_TEXT = `Регламент:
 - Максимальная задержка 1-2 мин.
 В связи с техническими проблемами, хост имеет право отказать вам в задержке на определенной карте (или картах).`;
 
-// ... (остальной код: интерфейсы TeamRow, UserData, InlineKeyboard...)
-
 interface TeamRow { id: number; teamName: string; group: string; player1: string; id1: string; tg1: string; player2: string | null; id2: string | null; tg2: string | null; player3: string | null; id3: string | null; tg3: string | null; player4: string | null; id4: string | null; tg4: string | null; player5: string | null; id5: string | null; tg5: string | null; manager: string | null; }
 interface UserData { teamName?: string; group?: string; tournamentId?: string; player1?: string | null; id1?: string | null; tg1?: string | null; player2?: string | null; id2?: string | null; tg2?: string | null; player3?: string | null; id3?: string | null; tg3?: string | null; player4?: string | null; id4?: string | null; tg4?: string | null; player5?: string | null; id5?: string | null; tg5?: string | null; manager?: string | null; }
 interface InlineKeyboardButton { text: string; url?: string; callback_data?: string; }
@@ -102,22 +99,50 @@ async function checkSubscription(userId: string, token: string) {
   return { allSubscribed: unsubscribed.length === 0, unsubscribed };
 }
 
+// ФУНКЦИЯ ДЛЯ ПОЛУЧЕНИЯ СПИСКА КОМАНД (ЗАЩИЩЕНА ОТ ОШИБОК)
 async function getGroupView(grp: string, db: Client) {
-  const res = await db.query('SELECT * FROM "Team" WHERE "group" = $1 ORDER BY id ASC', [grp]);
-  const teams = res.rows as TeamRow[];
-  let text = `📋 Команды в группе ${grp} (${teams.length}):\n\n`;
-  if (teams.length === 0) text += "Группа пуста.";
-  else {
-    teams.forEach((t, i) => {
-      text += `*${i + 1}. ${t.teamName}*\n👤 Менеджер: ${t.manager || "нет"}\n🎮 Состав:\n1. ${t.player1} (ID: ${t.id1}, TG: ${t.tg1})\n`;
-      if (t.player2) text += `2. ${t.player2} (ID: ${t.id2}, TG: ${t.tg2})\n`;
-      if (t.player3) text += `3. ${t.player3} (ID: ${t.id3}, TG: ${t.tg3})\n`;
-      if (t.player4) text += `4. ${t.player4} (ID: ${t.id4}, TG: ${t.tg4})\n`;
-      if (t.player5) text += `5. ${t.player5} (ID: ${t.id5}, TG: ${t.tg5})\n`;
-      text += `\n`;
-    });
+  try {
+    const res = await db.query('SELECT * FROM "Team" WHERE "group" = $1 ORDER BY id ASC', [grp]);
+    const teams = res.rows as TeamRow[];
+    
+    let text = `📋 Команды в группе ${grp} (${teams.length}):\n\n`;
+    
+    if (teams.length === 0) {
+      text += "Группа пуста.";
+    } else {
+      teams.forEach((t, i) => {
+        text += `${i + 1}. ${t.teamName}\n`;
+        text += `👤 Менеджер: ${t.manager || "нет"}\n`;
+        text += `🎮 Состав:\n`;
+        text += `1. ${t.player1} (ID: ${t.id1}, TG: ${t.tg1})\n`;
+        if (t.player2) text += `2. ${t.player2} (ID: ${t.id2}, TG: ${t.tg2})\n`;
+        if (t.player3) text += `3. ${t.player3} (ID: ${t.id3}, TG: ${t.tg3})\n`;
+        if (t.player4) text += `4. ${t.player4} (ID: ${t.id4}, TG: ${t.tg4})\n`;
+        if (t.player5) text += `5. ${t.player5} (ID: ${t.id5}, TG: ${t.tg5})\n`;
+        text += `\n`;
+      });
+    }
+
+    // Обрезка текста, если он превышает лимит Telegram (4000 символов)
+    if (text.length > 4000) {
+      text = text.substring(0, 3900) + "\n\n... (Список слишком длинный, показаны не все команды)";
+    }
+
+    const markup: InlineKeyboardMarkup = {
+      inline_keyboard: [
+        [{ text: `🗑 Очистить группу ${grp}`, callback_data: `admin_clear_${grp}` }],
+        [{ text: "⬅️ Назад в админку", callback_data: "menu_admin" }]
+      ]
+    };
+
+    return { text, markup };
+  } catch (err) {
+    console.error(`Ошибка при загрузке группы ${grp}:`, err);
+    return {
+      text: `❌ Ошибка при загрузке группы ${grp}. Возможно, база данных недоступна.`,
+      markup: { inline_keyboard: [[{ text: "⬅️ Назад", callback_data: "menu_admin" }]] }
+    };
   }
-  return { text, markup: { inline_keyboard: [[{ text: `🗑 Очистить группу ${grp}`, callback_data: `admin_clear_${grp}` }], [{ text: "⬅️ Назад в админку", callback_data: "menu_admin" }]] } };
 }
 
 export async function POST(request: Request) {
@@ -127,6 +152,7 @@ export async function POST(request: Request) {
     const superAdminId = process.env.TELEGRAM_CHAT_ID;
     const db = await getDb();
 
+    // 1. ОБРАБОТКА ИНЛАЙН-КНОПОК
     if (body.callback_query) {
       const data = body.callback_query.data;
       const chatId = body.callback_query.message.chat.id.toString();
@@ -165,7 +191,6 @@ export async function POST(request: Request) {
         newText = `📅 Расписание турнира ATERRA TOUR:\n\n🕕 Группа A - 18:00 МСК\n🕘 Группа B - 21:00 МСК\n🕕 Группа C - 18:00 МСК\n🕘 Группа D - 21:00 МСК`;
         newMarkup = { inline_keyboard: [[{ text: "⬅️ Назад", callback_data: "tour_aterra" }]] };
       }
-      // НОВЫЙ ОБРАБОТЧИК РЕГЛАМЕНТА
       else if (data === "tour_aterra_rules") {
         newText = `📜 *Регламент ATERRA TOUR:*\n\n${RULES_TEXT}`;
         newMarkup = { inline_keyboard: [[{ text: "⬅️ Назад", callback_data: "tour_aterra" }]] };
@@ -218,6 +243,9 @@ export async function POST(request: Request) {
             }
             newMarkup.inline_keyboard.push([{ text: "✅ Я подписался", callback_data: "check_sub" }]);
           }
+        } else {
+          newText = "❌ Ошибка сессии. Начните заново.";
+          newMarkup = { inline_keyboard: [[{ text: "⬅️ В меню", callback_data: "menu_main" }]] };
         }
       }
       else if (data === "menu_cancel") {
@@ -265,7 +293,29 @@ export async function POST(request: Request) {
         newMarkup = view.markup;
       }
 
-      await fetch(`https://api.telegram.org/bot${token}/editMessageText`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: chatId, message_id: msgId, text: newText, parse_mode: "Markdown", reply_markup: newMarkup }) });
+      // Отправляем обновленное сообщение
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${token}/editMessageText`, { 
+          method: "POST", 
+          headers: { "Content-Type": "application/json" }, 
+          body: JSON.stringify({ chat_id: chatId, message_id: msgId, text: newText, reply_markup: newMarkup }) // Убрали parse_mode, чтобы не было ошибок с символами
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          console.error("Ошибка Telegram API при editMessageText:", err);
+          // Если это была ошибка из-за длины текста, попробуем отправить простое сообщение
+          if (err.description && err.description.includes("message is too long")) {
+             await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { 
+              method: "POST", 
+              headers: { "Content-Type": "application/json" }, 
+              body: JSON.stringify({ chat_id: chatId, text: "Список команд слишком длинный для отображения в одном сообщении. Пожалуйста, используйте базу данных." }) 
+            });
+          }
+        }
+      } catch (e) {
+        console.error("Критическая ошибка при отправке сообщения:", e);
+      }
+
       await db.end();
       return NextResponse.json({ ok: true });
     }
@@ -361,8 +411,9 @@ export async function POST(request: Request) {
     }
 
     await db.end();
-    const payload: { chat_id: string; text: string; parse_mode: string; reply_markup?: InlineKeyboardMarkup } = { chat_id: chatId, text: replyText, parse_mode: "Markdown" };
+    const payload: { chat_id: string; text: string; parse_mode?: string; reply_markup?: InlineKeyboardMarkup } = { chat_id: chatId, text: replyText };
     if (replyMarkup) payload.reply_markup = replyMarkup;
+    
     await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     return NextResponse.json({ ok: true });
   } catch (error) {

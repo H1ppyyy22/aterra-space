@@ -24,6 +24,7 @@ interface TeamRow {
 
 interface UserData {
   teamName?: string; group?: string;
+  tournamentId?: string; // Добавили ID турнира
   player1?: string | null; id1?: string | null; tg1?: string | null;
   player2?: string | null; id2?: string | null; tg2?: string | null;
   player3?: string | null; id3?: string | null; tg3?: string | null;
@@ -122,57 +123,52 @@ export async function POST(request: Request) {
       let newText = "";
       let newMarkup: InlineKeyboardMarkup | undefined = undefined;
 
+      // --- ГЛАВНОЕ МЕНЮ ---
       if (data === "menu_main") {
-        newText = `👋 Главное меню:`;
+        newText = `👋 Главное меню. Выберите действие:`;
         newMarkup = {
           inline_keyboard: [
-            [{ text: "📅 Расписание", callback_data: "menu_schedule" }],
-            [{ text: "📝 Подать заявку", callback_data: "menu_register" }],
+            [{ text: "🏆 Выбрать турнир", callback_data: "menu_tournaments" }],
             ...(isAdmin ? [[{ text: "👑 Админ-панель", callback_data: "menu_admin" }]] : [])
           ]
         };
       } 
-      else if (data === "menu_schedule") {
-        newText = `📅 Расписание турнира ATERRA TOUR:\n\n🕕 Группа A - 18:00 МСК\n🕘 Группа B - 21:00 МСК\n🕕 Группа C - 18:00 МСК\n🕘 Группа D - 21:00 МСК`;
-        newMarkup = { inline_keyboard: [[{ text: "⬅️ Назад", callback_data: "menu_main" }]] };
-      }
-      // АДМИН-ПАНЕЛЬ (ВЫБОР ГРУПП)
-      else if (data === "menu_admin" && isAdmin) {
-        newText = `👑 Админ-панель. Выберите группу:`;
+      // --- СПИСОК ТУРНИРОВ ---
+      else if (data === "menu_tournaments") {
+        newText = `🏆 Доступные турниры:\n\nВыберите турнир для просмотра информации и регистрации:`;
         newMarkup = {
           inline_keyboard: [
-            [{ text: "🅰️ Группа A", callback_data: "admin_group_A" }, { text: "🅱️ Группа B", callback_data: "admin_group_B" }],
-            [{ text: "©️ Группа C", callback_data: "admin_group_C" }, { text: "🇩 Группа D", callback_data: "admin_group_D" }],
+            [{ text: "ATERRA TOUR", callback_data: "tour_aterra" }],
+            // В будущем сюда можно добавить другие турниры
             [{ text: "⬅️ Назад в меню", callback_data: "menu_main" }]
           ]
         };
       }
-      // ПРОСМОТР КОНКРЕТНОЙ ГРУППЫ
-      else if (data.startsWith("admin_group_") && isAdmin) {
-        const grp = data.replace("admin_group_", "");
-        const view = await getGroupView(grp, db);
-        newText = view.text;
-        newMarkup = view.markup;
+      // --- МЕНЮ КОНКРЕТНОГО ТУРНИРА (ATERRA TOUR) ---
+      else if (data === "tour_aterra") {
+        newText = `🏆 *ATERRA TOUR*\n\nПризовой фонд и правила внутри. Выберите действие:`;
+        newMarkup = {
+          inline_keyboard: [
+            [{ text: "📅 Расписание", callback_data: "tour_aterra_schedule" }],
+            [{ text: "📝 Подать заявку", callback_data: "tour_aterra_register" }],
+            [{ text: "⬅️ Назад к турнирам", callback_data: "menu_tournaments" }]
+          ]
+        };
       }
-      // ОЧИСТКА ГРУППЫ
-      else if (data.startsWith("admin_clear_") && isAdmin) {
-        const grp = data.replace("admin_clear_", "");
-        await db.query('DELETE FROM "Team" WHERE "group" = $1', [grp]);
-        await fetch(`https://api.telegram.org/bot${token}/answerCallbackQuery`, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ callback_query_id: queryId, text: `Группа ${grp} очищена!`, show_alert: true })
-        });
-        const view = await getGroupView(grp, db); // Обновляем вид
-        newText = view.text;
-        newMarkup = view.markup;
+      // --- РАСПИСАНИЕ ATERRA TOUR ---
+      else if (data === "tour_aterra_schedule") {
+        newText = `📅 Расписание турнира ATERRA TOUR:\n\n🕕 Группа A - 18:00 МСК\n🕘 Группа B - 21:00 МСК\n🕕 Группа C - 18:00 МСК\n🕘 Группа D - 21:00 МСК`;
+        newMarkup = { inline_keyboard: [[{ text: "⬅️ Назад", callback_data: "tour_aterra" }]] };
       }
-      // НАЧАЛО РЕГИСТРАЦИИ
-      else if (data === "menu_register") {
-        await db.query('INSERT INTO "UserState" ("telegramId", "state", "data") VALUES ($1, $2, $3) ON CONFLICT ("telegramId") DO UPDATE SET "state" = $2, "data" = $3', [chatId, "REG_TEAM_NAME", "{}"]);
+      // --- НАЧАЛО РЕГИСТРАЦИИ ATERRA TOUR ---
+      else if (data === "tour_aterra_register") {
+        // Создаем сессию и записываем ID турнира
+        const initialData = JSON.stringify({ tournamentId: "aterra" });
+        await db.query('INSERT INTO "UserState" ("telegramId", "state", "data") VALUES ($1, $2, $3) ON CONFLICT ("telegramId") DO UPDATE SET "state" = $2, "data" = $3', [chatId, "REG_TEAM_NAME", initialData]);
         newText = "📝 Шаг 1 из 7. Введите название вашей команды текстом:\n(или нажмите кнопку отмены)";
         newMarkup = { inline_keyboard: [[{ text: "❌ Отменить", callback_data: "menu_cancel" }]] };
       }
-      // ВЫБОР ГРУППЫ ПРИ РЕГИСТРАЦИИ
+      // --- ВЫБОР ГРУППЫ ---
       else if (data.startsWith("group_")) {
         const grp = data.replace("group_", "");
         const stateRes = await db.query('SELECT * FROM "UserState" WHERE "telegramId" = $1', [chatId]);
@@ -186,10 +182,10 @@ export async function POST(request: Request) {
           newMarkup = { inline_keyboard: [[{ text: "❌ Отменить", callback_data: "menu_cancel" }]] };
         } else {
           newText = "❌ Ошибка сессии. Начните регистрацию заново.";
-          newMarkup = { inline_keyboard: [[{ text: "📝 Подать заявку", callback_data: "menu_register" }], [{ text: "⬅️ В меню", callback_data: "menu_main" }]] };
+          newMarkup = { inline_keyboard: [[{ text: "⬅️ В меню", callback_data: "menu_main" }]] };
         }
       }
-      // ПРОПУСК МЕНЕДЖЕРА
+      // --- ПРОПУСК МЕНЕДЖЕРА ---
       else if (data === "skip_manager") {
         const stateRes = await db.query('SELECT * FROM "UserState" WHERE "telegramId" = $1', [chatId]);
         const userState = stateRes.rows[0];
@@ -224,13 +220,13 @@ export async function POST(request: Request) {
           newMarkup = { inline_keyboard: [[{ text: "⬅️ В меню", callback_data: "menu_main" }]] };
         }
       }
-      // ОТМЕНА ДЕЙСТВИЯ
+      // --- ОТМЕНА ДЕЙСТВИЯ ---
       else if (data === "menu_cancel") {
         await db.query('DELETE FROM "UserState" WHERE "telegramId" = $1', [chatId]);
         newText = "❌ Действие отменено.";
         newMarkup = { inline_keyboard: [[{ text: "⬅️ В главное меню", callback_data: "menu_main" }]] };
       }
-      // ПРОВЕРКА ПОДПИСКИ (КНОПКА "Я ПОДПИСАЛСЯ")
+      // --- ПРОВЕРКА ПОДПИСКИ ---
       else if (data === "check_sub") {
         const { allSubscribed, unsubscribed } = await checkSubscription(chatId, token);
         if (allSubscribed) {
@@ -255,6 +251,34 @@ export async function POST(request: Request) {
           await db.end();
           return NextResponse.json({ ok: true });
         }
+      }
+      // --- АДМИН-ПАНЕЛЬ ---
+      else if (data === "menu_admin" && isAdmin) {
+        newText = `👑 Админ-панель. Выберите группу:`;
+        newMarkup = {
+          inline_keyboard: [
+            [{ text: "🅰️ Группа A", callback_data: "admin_group_A" }, { text: "🅱️ Группа B", callback_data: "admin_group_B" }],
+            [{ text: "©️ Группа C", callback_data: "admin_group_C" }, { text: "🇩 Группа D", callback_data: "admin_group_D" }],
+            [{ text: "⬅️ Назад в меню", callback_data: "menu_main" }]
+          ]
+        };
+      }
+      else if (data.startsWith("admin_group_") && isAdmin) {
+        const grp = data.replace("admin_group_", "");
+        const view = await getGroupView(grp, db);
+        newText = view.text;
+        newMarkup = view.markup;
+      }
+      else if (data.startsWith("admin_clear_") && isAdmin) {
+        const grp = data.replace("admin_clear_", "");
+        await db.query('DELETE FROM "Team" WHERE "group" = $1', [grp]);
+        await fetch(`https://api.telegram.org/bot${token}/answerCallbackQuery`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ callback_query_id: queryId, text: `Группа ${grp} очищена!`, show_alert: true })
+        });
+        const view = await getGroupView(grp, db);
+        newText = view.text;
+        newMarkup = view.markup;
       }
 
       // Обновляем сообщение с кнопками
@@ -284,18 +308,17 @@ export async function POST(request: Request) {
     let replyText = "";
     let replyMarkup: InlineKeyboardMarkup | undefined = undefined;
 
-    // КОМАНДА /start (Главное меню)
+    // КОМАНДА /start
     if (text === "/start") {
-      replyText = `👋 Привет! Я бот турнира ATERRA TOUR. Выберите действие:`;
+      replyText = `👋 Привет! Я бот турниров ATERRA SPACE. Выберите действие:`;
       replyMarkup = {
         inline_keyboard: [
-          [{ text: "📅 Расписание", callback_data: "menu_schedule" }],
-          [{ text: "📝 Подать заявку", callback_data: "menu_register" }],
+          [{ text: "🏆 Выбрать турнир", callback_data: "menu_tournaments" }],
           ...(isAdmin ? [[{ text: "👑 Админ-панель", callback_data: "menu_admin" }]] : [])
         ]
       };
     }
-    // ОСТАЛЬНОЙ ТЕКСТ - ЭТО ЗАПОЛНЕНИЕ ШАГОВ РЕГИСТРАЦИИ
+    // ВВОД ДАННЫХ (ТЕКСТОМ)
     else {
       const stateRes = await db.query('SELECT * FROM "UserState" WHERE "telegramId" = $1', [chatId]);
       const userState = stateRes.rows[0];

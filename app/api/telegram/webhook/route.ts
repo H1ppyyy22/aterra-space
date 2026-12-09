@@ -2,13 +2,12 @@ import { NextResponse } from "next/server";
 import { Client } from "pg";
 
 // ==========================================
-// НАСТРОЙКИ КАНАЛОВ СПОНСОРОВ (ЗАМЕНИТЕ НА СВОИ)
+// НАСТРОЙКИ КАНАЛОВ СПОНСОРОВ
 // ==========================================
 const SPONSOR_CHANNELS = [
-  { id: "@AterraTeam_Pubg", name: "Канал Aterra Team" }, // Публичный канал (юзернейм с @)
+  { id: "@AterraTeam_Pubg", name: "Канал Aterra Team" },
   { id: "@ABLOM_PUBGYT", name: "Канал Twitch Ablom" },
   { id: "@atr_uc_bot", name: "UC bot" },
-  // { id: "-1001234567890", name: "Закрытый канал" }, // Приватный канал (ID)
 ];
 
 interface TeamRow {
@@ -38,12 +37,12 @@ interface UserData {
   manager?: string | null;
 }
 
-// Описываем типы для кнопок Telegram
 interface InlineKeyboardButton {
   text: string;
   url?: string;
   callback_data?: string;
 }
+
 interface InlineKeyboardMarkup {
   inline_keyboard: InlineKeyboardButton[][];
 }
@@ -65,11 +64,15 @@ async function checkSubscription(userId: string, token: string) {
       const res = await fetch(`https://api.telegram.org/bot${token}/getChatMember?chat_id=${channel.id}&user_id=${userId}`);
       const data = await res.json();
       
-      if (!data.ok || ['left', 'kicked'].includes(data.result?.status)) {
+      if (!data.ok) {
+        // Если бот не админ в канале, Telegram выдаст ошибку. Логируем её.
+        console.error(`Ошибка проверки канала ${channel.id}: Бот не является администратором или канал не найден. Детали:`, data);
+        unsubscribed.push(channel.name);
+      } else if (['left', 'kicked'].includes(data.result?.status)) {
         unsubscribed.push(channel.name);
       }
     } catch (error) {
-      console.error(`Ошибка проверки канала ${channel.id}:`, error);
+      console.error(`Сетевая ошибка при проверке канала ${channel.id}:`, error);
       unsubscribed.push(channel.name); 
     }
   }
@@ -84,7 +87,9 @@ export async function POST(request: Request) {
     
     const db = await getDb();
 
-    // 1. ОБРАБОТКА НАЖАТИЯ НА КНОПКУ "Я ПОДПИСАЛСЯ" (CALLBACK QUERY)
+    // =====================================================================
+    // 1. ОБРАБОТКА КНОПКИ "Я ПОДПИСАЛСЯ" (CALLBACK QUERY)
+    // =====================================================================
     if (body.callback_query) {
       const callbackData = body.callback_query.data;
       const callbackChatId = body.callback_query.message.chat.id.toString();
@@ -126,6 +131,12 @@ export async function POST(request: Request) {
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ chat_id: callbackChatId, text: `✅ Отлично! Вы подписались. Команда "${data.teamName}" (Группа ${data.group}) успешно зарегистрирована!` })
             });
+          } else {
+             await fetch(`https://api.telegram.org/bot${token}/answerCallbackQuery`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ callback_query_id: callbackQueryId, text: "Ваша сессия регистрации устарела. Начните заново (/register).", show_alert: true })
+            });
           }
         } else {
           await fetch(`https://api.telegram.org/bot${token}/answerCallbackQuery`, {
@@ -143,7 +154,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true });
     }
 
+    // =====================================================================
     // 2. ОБРАБОТКА ОБЫЧНЫХ ТЕКСТОВЫХ СООБЩЕНИЙ
+    // =====================================================================
     if (!body.message || !body.message.text) {
       await db.end();
       return NextResponse.json({ ok: true });
@@ -152,14 +165,13 @@ export async function POST(request: Request) {
     const text = body.message.text.trim();
     const chatId = body.message.chat.id.toString();
     let replyText = "";
-    
-    // Применяем строгий тип для кнопок
     let replyMarkup: InlineKeyboardMarkup | undefined = undefined;
 
     const isSuperAdmin = chatId === superAdminId;
     const adminCheck = await db.query('SELECT * FROM "Admin" WHERE "telegramId" = $1', [chatId]);
     const isAdmin = isSuperAdmin || adminCheck.rows.length > 0;
 
+    // --- АДМИНСКИЕ КОМАНДЫ ---
     if (text.startsWith("/addadmin") && isSuperAdmin) {
       const parts = text.split(" ");
       if (parts.length > 1) {
@@ -188,6 +200,20 @@ export async function POST(request: Request) {
         replyText = "Формат: /removeadmin 123456789";
       }
     }
+    else if (text.startsWith("/cleargroup") && isAdmin) {
+      const parts = text.split(" ");
+      if (parts.length > 1) {
+        const grp = parts[1].toUpperCase();
+        if (["A","B","C","D"].includes(grp)) {
+          const deleteRes = await db.query('DELETE FROM "Team" WHERE "group" = $1', [grp]);
+          replyText = `✅ Группа ${grp} очищена. Удалено команд: ${deleteRes.rowCount || 0}.`;
+        } else {
+          replyText = "Неверная группа. Доступны A, B, C, D.";
+        }
+      } else {
+        replyText = "Формат: /cleargroup A";
+      }
+    }
     else if (text === "/teams") {
       if (!isAdmin) {
         replyText = "⛔ У вас нет прав для просмотра этого списка.";
@@ -204,18 +230,25 @@ export async function POST(request: Request) {
         }
       }
     }
+    // --- ОБЩИЕ КОМАНДЫ ---
     else if (text === "/schedule") {
       replyText = `📅 Расписание турнира ATERRA TOUR:\n\n🕕 Группа A - 18:00 МСК\n🕘 Группа B - 21:00 МСК\n🕕 Группа C - 18:00 МСК\n🕘 Группа D - 21:00 МСК`;
     }
     else if (text === "/start") {
       replyText = `👋 Привет! Я бот турнира ATERRA TOUR.\n\n`;
-      if (isAdmin) replyText += `👑 Вы админ.\n/teams - Список команд\n/addadmin <ID> - Выдать права\n/removeadmin <ID> - Снять права\n\n`;
+      if (isAdmin) replyText += `👑 Вы админ.\n/teams - Список команд\n/addadmin <ID> - Выдать права\n/removeadmin <ID> - Снять права\n/cleargroup <A|B|C|D> - Очистить группу\n\n`;
       replyText += `Доступные команды:\n/schedule - Расписание\n/register - Зарегистрировать команду\n/cancel - Отменить регистрацию`;
     }
     else if (text === "/register") {
-      await db.query('INSERT INTO "UserState" ("telegramId", "state", "data") VALUES ($1, $2, $3) ON CONFLICT ("telegramId") DO UPDATE SET "state" = $2, "data" = $3', [chatId, "REG_TEAM_NAME", "{}"]);
-      replyText = "📝 Шаг 1 из 7. Введите название вашей команды:\n(или напишите /cancel для отмены)";
+      try {
+        await db.query('INSERT INTO "UserState" ("telegramId", "state", "data") VALUES ($1, $2, $3) ON CONFLICT ("telegramId") DO UPDATE SET "state" = $2, "data" = $3', [chatId, "REG_TEAM_NAME", "{}"]);
+        replyText = "📝 Шаг 1 из 7. Введите название вашей команды:\n(или напишите /cancel для отмены)";
+      } catch (dbError) {
+        console.error("Ошибка при вставке UserState:", dbError);
+        replyText = "⚠️ Ошибка базы данных. Убедитесь, что таблица UserState создана в Prisma Studio.";
+      }
     }
+    // --- ШАГИ РЕГИСТРАЦИИ ---
     else {
       const stateRes = await db.query('SELECT * FROM "UserState" WHERE "telegramId" = $1', [chatId]);
       const userState = stateRes.rows[0];
@@ -325,7 +358,6 @@ export async function POST(request: Request) {
 
     await db.end();
 
-    // Применяем строгий тип для payload
     const payload: { 
       chat_id: string; 
       text: string; 

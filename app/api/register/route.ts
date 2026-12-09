@@ -4,9 +4,23 @@ import { contractFromJson } from "@prisma/orm-postgres/static";
 import fs from "fs";
 import path from "path";
 
+// Описываем тип данных для игрока, чтобы TypeScript не ругался
+interface PlayerInput {
+  name: string;
+  id: string;
+  tg: string;
+}
+
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    // Указываем TypeScript, какие данные мы ждем в запросе
+    const body = await request.json() as { 
+      teamName: string; 
+      group: string; 
+      players: PlayerInput[]; 
+      manager: string 
+    };
+    
     const { teamName, group, players, manager } = body;
 
     // 1. Читаем скомпилированный контракт
@@ -54,8 +68,8 @@ export async function POST(request: Request) {
 
     // Формируем список игроков, пропуская пустые поля
     const playersList = players
-      .filter((p: any) => p.name && p.name.trim() !== "")
-      .map((p: any, i: number) => `${i + 1}. ${p.name} (ID: ${p.id}, TG: ${p.tg})`)
+      .filter((p: PlayerInput) => p.name && p.name.trim() !== "")
+      .map((p: PlayerInput, i: number) => `${i + 1}. ${p.name} (ID: ${p.id}, TG: ${p.tg})`)
       .join('\n');
 
     const text = `🔥 Новая заявка на турнир ATERRA TOUR!\n\n` +
@@ -71,7 +85,7 @@ export async function POST(request: Request) {
         body: JSON.stringify({ chat_id: chatId, text: text }),
       });
     } catch (tgError) {
-      // Если Telegram недоступен, мы не "валим" всю регистрацию, 
+      // Если Telegram недоступен, мы не "валим" регистрацию, 
       // так как данные уже сохранены в базу.
       console.error("Ошибка отправки в Telegram:", tgError);
     }

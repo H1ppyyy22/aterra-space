@@ -7,7 +7,7 @@ export default function Home() {
         Добро пожаловать в <span className="text-blue-500">ATERRA SPACE</span>
       </h1>
       <p className="text-xl text-zinc-400 mb-8 max-w-2xl">
-        Официальный портал нашего клана. Здесь проходят регистрации на турниры, публикуется информация о составе и продается фирменный мерч.
+        Работаем ребята!
       </p>
       <Link 
         href="/tournaments" 

@@ -1,7 +1,7 @@
-import Link from "next/link";
+"use client"; 
 
 // ==========================================
-// ДАННЫЕ СПОНСОРОВ (ЗАМЕНИТЕ НА СВОИ)
+// ДАННЫЕ СПОНСОРОВ
 // ==========================================
 const sponsorsData = [
   {
@@ -15,7 +15,7 @@ const sponsorsData = [
   },
   {
     name: "Twitch Ablom",
-    //logo: "/sponsors/sponsor2.png",
+    //logo: "/sponsors/sponsor2.png", // Закомментировано, будет буква "T"
     links: [
       { name: "Telegram", url: "https://t.me/ABLOM_PUBGYT", type: "tg" },
       { name: "Twitch", url: "https://twitch.tv/ablom", type: "tw" },
@@ -23,14 +23,14 @@ const sponsorsData = [
   },
   {
     name: "UC Bot Aterra",
-    //logo: "/sponsors/sponsor3.png",
+    //logo: "/sponsors/sponsor3.png", // Закомментировано, будет буква "U"
     links: [
       { name: "Telegram", url: "https://t.me/atr_uc_bot", type: "tg" },
     ],
   },
 ];
 
-// Компонент для отрисовки иконок
+// Компонент для отрисовки иконок соцсетей
 function SocialIcon({ type }: { type: string }) {
   if (type === "tg") return (
     <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
@@ -64,18 +64,24 @@ export default function Sponsors() {
             key={index} 
             className="bg-zinc-900 rounded-xl border border-zinc-800 p-6 flex flex-col items-center shadow-xl hover:border-blue-500 transition-all duration-300 group"
           >
-            {/* Логотип спонсора */}
-            <div className="w-40 h-40 relative mb-6 bg-zinc-800/50 rounded-full overflow-hidden flex items-center justify-center p-4 group-hover:scale-105 transition-transform duration-300">
-              <img 
-                src={sponsor.logo} 
-                alt={sponsor.name} 
-                className="w-full h-full object-contain"
-                // Если картинка не загрузится, покажется заглушка
-                onError={(e) => {
-                  const target = e.target as HTMLImageElement;
-                  target.src = "https://via.placeholder.com/150?text=Logo"; 
-                }}
-              />
+            {/* Блок логотипа */}
+            <div className="w-40 h-40 relative mb-6 bg-zinc-800/50 rounded-full overflow-hidden flex items-center justify-center p-4 group-hover:scale-105 transition-transform duration-300 border border-zinc-700/50">
+              {sponsor.logo ? (
+                <img 
+                  src={sponsor.logo} 
+                  alt={sponsor.name} 
+                  className="w-full h-full object-contain"
+                  onError={(e) => {
+                    const target = e.target as HTMLImageElement;
+                    target.src = "https://via.placeholder.com/150?text=Error"; 
+                  }}
+                />
+              ) : (
+                // Если логотипа нет, показываем первую букву названия
+                <span className="text-5xl font-bold text-zinc-600 uppercase">
+                  {sponsor.name.charAt(0)}
+                </span>
+              )}
             </div>
 
             {/* Название спонсора */}

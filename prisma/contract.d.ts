@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'e382baf2bca50870bb6f9b5cf7074beb98149fa1623aa4f36c637f51aeede6be'>;
+  StorageHashBase<'8c8fcf501f54d97c3b0b8c6ea1d3e3780eabb5e093fd60e838f3c9870fed28c5'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
@@ -304,6 +304,7 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 
 export namespace Models {
   export type public_Team = {
+    captainTgId: FieldOutputTypes['public']['Team']['captainTgId'];
     group: FieldOutputTypes['public']['Team']['group'];
     id: FieldOutputTypes['public']['Team']['id'];
     id1: FieldOutputTypes['public']['Team']['id1'];
@@ -317,6 +318,7 @@ export namespace Models {
     player3: FieldOutputTypes['public']['Team']['player3'];
     player4: FieldOutputTypes['public']['Team']['player4'];
     player5: FieldOutputTypes['public']['Team']['player5'];
+    status: FieldOutputTypes['public']['Team']['status'];
     teamName: FieldOutputTypes['public']['Team']['teamName'];
     tg1: FieldOutputTypes['public']['Team']['tg1'];
     tg2: FieldOutputTypes['public']['Team']['tg2'];
@@ -353,6 +355,12 @@ type ContractBase = Omit<
           readonly table: {
             readonly Team: {
               columns: {
+                readonly captainTgId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly group: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -378,13 +386,13 @@ type ContractBase = Omit<
                 readonly id2: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly id3: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly id4: {
@@ -414,13 +422,13 @@ type ContractBase = Omit<
                 readonly player2: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly player3: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly player4: {
@@ -433,6 +441,16 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'pending'>;
+                  };
                   readonly many: false;
                 };
                 readonly teamName: {
@@ -450,13 +468,13 @@ type ContractBase = Omit<
                 readonly tg2: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly tg3: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly tg4: {
@@ -496,6 +514,10 @@ type ContractBase = Omit<
         readonly models: {
           readonly Team: {
             readonly fields: {
+              readonly captainTgId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly group: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -509,11 +531,11 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly id2: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly id3: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly id4: {
@@ -533,11 +555,11 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly player2: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly player3: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly player4: {
@@ -546,6 +568,10 @@ type ContractBase = Omit<
               };
               readonly player5: {
                 readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly teamName: {
@@ -557,11 +583,11 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly tg2: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly tg3: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly tg4: {
@@ -578,6 +604,7 @@ type ContractBase = Omit<
               readonly table: 'Team';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly captainTgId: { readonly column: 'captainTgId' };
                 readonly group: { readonly column: 'group' };
                 readonly id: { readonly column: 'id' };
                 readonly id1: { readonly column: 'id1' };
@@ -591,6 +618,7 @@ type ContractBase = Omit<
                 readonly player3: { readonly column: 'player3' };
                 readonly player4: { readonly column: 'player4' };
                 readonly player5: { readonly column: 'player5' };
+                readonly status: { readonly column: 'status' };
                 readonly teamName: { readonly column: 'teamName' };
                 readonly tg1: { readonly column: 'tg1' };
                 readonly tg2: { readonly column: 'tg2' };

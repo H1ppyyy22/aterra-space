@@ -9,13 +9,13 @@ model Team {
   id1       String
   tg1       String
   
-  player2   String
-  id2       String
-  tg2       String
+  player2   String?
+  id2       String?
+  tg2       String?
   
-  player3   String
-  id3       String
-  tg3       String
+  player3   String?
+  id3       String?
+  tg3       String?
   
   player4   String?
   id4       String?
@@ -26,4 +26,6 @@ model Team {
   tg5       String?
   
   manager   String?
+  status    String   @default("pending") // Добавили статус
+  captainTgId String? // Добавили ID капитана для уведомлений
 }

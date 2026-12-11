@@ -7,7 +7,7 @@ type PlayerData = { name: string; id: string; tg: string; };
 
 const SPONSOR_CHANNELS = [
   { name: "Канал Aterra Team", url: "https://t.me/AterraTeam_Pubg" },
-  //{ name: "Канал Twitch Ablom", url: "https://t.me/ABLOM_PUBGYT" },
+  { name: "Канал Twitch Ablom", url: "https://t.me/ABLOM_PUBGYT" },
   //{ name: "UC bot", url: "https://t.me/atr_uc_bot" },
 ];
 

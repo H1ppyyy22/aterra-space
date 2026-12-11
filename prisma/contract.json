@@ -15,6 +15,13 @@
         "models": {
           "Team": {
             "fields": {
+              "captainTgId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "group": {
                 "nullable": false,
                 "type": {
@@ -37,14 +44,14 @@
                 }
               },
               "id2": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
               "id3": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -79,14 +86,14 @@
                 }
               },
               "player2": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
               "player3": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -101,6 +108,13 @@
               },
               "player5": {
                 "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -121,14 +135,14 @@
                 }
               },
               "tg2": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
               "tg3": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -152,6 +166,9 @@
             "relations": {},
             "storage": {
               "fields": {
+                "captainTgId": {
+                  "column": "captainTgId"
+                },
                 "group": {
                   "column": "group"
                 },
@@ -191,6 +208,9 @@
                 "player5": {
                   "column": "player5"
                 },
+                "status": {
+                  "column": "status"
+                },
                 "teamName": {
                   "column": "teamName"
                 },
@@ -225,6 +245,11 @@
           "table": {
             "Team": {
               "columns": {
+                "captainTgId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "group": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -247,12 +272,12 @@
                 "id2": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 },
                 "id3": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 },
                 "id4": {
                   "codecId": "pg/text@1",
@@ -277,12 +302,12 @@
                 "player2": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 },
                 "player3": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 },
                 "player4": {
                   "codecId": "pg/text@1",
@@ -293,6 +318,15 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "pending"
+                  },
+                  "nullable": false
                 },
                 "teamName": {
                   "codecId": "pg/text@1",
@@ -307,12 +341,12 @@
                 "tg2": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 },
                 "tg3": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 },
                 "tg4": {
                   "codecId": "pg/text@1",
@@ -340,7 +374,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e382baf2bca50870bb6f9b5cf7074beb98149fa1623aa4f36c637f51aeede6be"
+    "storageHash": "8c8fcf501f54d97c3b0b8c6ea1d3e3780eabb5e093fd60e838f3c9870fed28c5"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

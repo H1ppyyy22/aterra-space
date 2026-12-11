@@ -23,7 +23,7 @@ const sponsorsData = [
   },
   {
     name: "UC Bot Aterra",
-    //logo: "/sponsors/sponsor3.png", // Закомментировано, будет буква "U"
+    logo: "/sponsors/sponsor3.png", 
     links: [
       { name: "Telegram", url: "https://t.me/atr_uc_bot", type: "tg" },
     ],

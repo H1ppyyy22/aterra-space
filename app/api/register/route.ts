@@ -1,8 +1,5 @@
 import { NextResponse } from "next/server";
-import postgres from "@prisma/orm-postgres/runtime";
-import { contractFromJson } from "@prisma/orm-postgres/static";
-import fs from "fs";
-import path from "path";
+import { Client } from "pg"; // <-- Используем pg
 
 const SPONSOR_CHANNELS = [
   { id: "@AterraTeam_Pubg", name: "Канал Aterra Team" },
@@ -28,6 +25,7 @@ async function checkSubscription(userId: string, token: string) {
 interface PlayerInput { name: string; id: string; tg: string; }
 
 export async function POST(request: Request) {
+  let client;
   try {
     const body = await request.json() as { 
       teamName: string; group: string; players: PlayerInput[]; manager: string; telegramId: string;
@@ -46,25 +44,49 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: `Вы не подписаны на канал: ${channel}. Подпишитесь и попробуйте снова.` }, { status: 400 });
     }
 
-    const contractPath = path.join(process.cwd(), "prisma", "contract.json");
-    const rawContract = JSON.parse(fs.readFileSync(contractPath, "utf-8"));
-    const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!;
-    
-    const db = postgres({ contract: contractFromJson(rawContract), url: dbUrl });
-
-    // СОХРАНЯЕМ СТАТУС pending И ID КАПИТАНА
-    const newTeam = await db.orm.public.Team.create({
-      teamName, group,
-      player1: players[0].name, id1: players[0].id, tg1: players[0].tg,
-      player2: players[1].name, id2: players[1].id, tg2: players[1].tg,
-      player3: players[2].name, id3: players[2].id, tg3: players[2].tg,
-      player4: players[3]?.name || null, id4: players[3]?.id || null, tg4: players[3]?.tg || null,
-      player5: players[4]?.name || null, id5: players[4]?.id || null, tg5: players[4]?.tg || null,
-      manager: manager || null,
-      status: "pending",
-      captainTgId: telegramId,
+    // ПОДКЛЮЧАЕМСЯ НАПРЯМУЮ К БАЗЕ ЧЕРЕЗ PG
+    const dbUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL;
+    client = new Client({
+      connectionString: dbUrl,
+      ssl: { rejectUnauthorized: false }
     });
+    await client.connect();
 
+    // ПРЯМОЙ SQL-ЗАПРОС НА ДОБАВЛЕНИЕ
+    const query = `
+      INSERT INTO "Team" (
+        "teamName", "group", 
+        "player1", "id1", "tg1", 
+        "player2", "id2", "tg2", 
+        "player3", "id3", "tg3", 
+        "player4", "id4", "tg4", 
+        "player5", "id5", "tg5", 
+        "manager", "status", "captainTgId"
+      ) VALUES (
+        $1, $2, 
+        $3, $4, $5, 
+        $6, $7, $8, 
+        $9, $10, $11, 
+        $12, $13, $14, 
+        $15, $16, $17, 
+        $18, 'pending', $19
+      ) RETURNING id
+    `;
+
+    const values = [
+      teamName, group,
+      players[0].name, players[0].id, players[0].tg,
+      players[1]?.name || null, players[1]?.id || null, players[1]?.tg || null,
+      players[2]?.name || null, players[2]?.id || null, players[2]?.tg || null,
+      players[3]?.name || null, players[3]?.id || null, players[3]?.tg || null,
+      players[4]?.name || null, players[4]?.id || null, players[4]?.tg || null,
+      manager || null, telegramId
+    ];
+
+    const res = await client.query(query, values);
+    const newTeamId = res.rows[0].id;
+
+    // ОТПРАВЛЯЕМ УВЕДОМЛЕНИЕ АДМИНУ В ТГ
     const chatId = process.env.TELEGRAM_CHAT_ID;
     const playersList = players.filter((p: PlayerInput) => p.name && p.name.trim() !== "").map((p: PlayerInput, i: number) => `${i + 1}. ${p.name} (ID: ${p.id}, TG: ${p.tg})`).join('\n');
     const text = `🔥 Новая заявка (Сайт)!\n\n🏆 Команда: ${teamName}\n👥 Группа: ${group}\n👤 Менеджер: ${manager || "не указан"}\n\n🎮 Состав:\n${playersList}\n\nСтатус: ⏳ На рассмотрении`;
@@ -76,9 +98,12 @@ export async function POST(request: Request) {
       });
     } catch (tgError) { console.error("Ошибка Telegram:", tgError); }
 
-    return NextResponse.json({ success: true, team: newTeam });
+    return NextResponse.json({ success: true, teamId: newTeamId });
+    
   } catch (error) {
     console.error("Ошибка регистрации:", error);
     return NextResponse.json({ error: "Ошибка при регистрации" }, { status: 500 });
+  } finally {
+    if (client) await client.end();
   }
 }

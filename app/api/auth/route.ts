@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     if (action === "register") {
       const botUser = await db.query('SELECT 1 FROM "BotUser" WHERE "telegramId" = $1', [telegramId]);
       if (botUser.rows.length === 0) {
-        return NextResponse.json({ error: "Сначала запустите бота @aterratoutbot и нажмите /start" }, { status: 400 });
+        return NextResponse.json({ error: "Сначала запустите бота @aterratourbot и нажмите /start" }, { status: 400 });
       }
       const { ok, unsubscribed } = await checkSubscription(telegramId);
       if (!ok) return NextResponse.json({ error: `Вы не подписаны на: ${unsubscribed.join(", ")}` }, { status: 400 });

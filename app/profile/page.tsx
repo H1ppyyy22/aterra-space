@@ -186,7 +186,7 @@ export default function Profile() {
             {mode === "register" && (
               <p>
                 Перед регистрацией запустите бота{" "}
-                <b className="text-zinc-200">@aterratoutbot</b> командой <code>/start</code> и
+                <b className="text-zinc-200">@aterratourbot</b> командой <code>/start</code> и
                 подпишитесь на каналы спонсоров.
               </p>
             )}

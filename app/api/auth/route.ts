@@ -36,7 +36,7 @@ export async function POST(request: Request) {
       const botUser = await db.query('SELECT 1 FROM "BotUser" WHERE "telegramId"=$1', [telegramId]);
       if (botUser.rows.length === 0) {
         return NextResponse.json(
-          { error: "Сначала запустите бота @aterratoutbot и нажмите /start" },
+          { error: "Сначала запустите бота @aterratourbot и нажмите /start" },
           { status: 400 }
         );
       }

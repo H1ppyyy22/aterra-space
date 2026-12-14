@@ -1,11 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 
 type Status = "loading" | "ok" | "error" | "not_logged";
 
-export default function JoinPage() {
+function JoinContent() {
   const params = useParams<{ code: string }>();
   const code = params?.code ? String(params.code) : "";
 
@@ -83,5 +83,13 @@ export default function JoinPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function JoinPage() {
+  return (
+    <Suspense fallback={<p className="text-zinc-400 text-center py-16">Загрузка...</p>}>
+      <JoinContent />
+    </Suspense>
   );
 }

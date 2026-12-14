@@ -3,7 +3,6 @@ import { getDb } from "./db";
 export const SPONSOR_CHANNELS = [
   { id: "@AterraTeam_Pubg", name: "Канал Aterra Team" },
   { id: "@ABLOM_PUBGYT", name: "Канал Twitch Ablom" },
-  { id: "@atr_uc_bot", name: "UC bot" },
 ];
 
 export async function checkSubscription(userId: string) {

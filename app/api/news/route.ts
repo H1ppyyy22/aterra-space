@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { isAdmin } from "@/lib/telegram";
 
-export const dynamic = "force-dynamic";
-
 export async function GET() {
   const db = await getDb();
   try {

@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 
-export const dynamic = "force-dynamic";
-
 // GET — список команд текущего пользователя с участниками
 export async function GET(request: Request) {
   const tgId = request.headers.get("x-telegram-id");

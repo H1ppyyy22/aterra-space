@@ -1,83 +1,8 @@
 "use client";
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
-type PlayerData = { name: string; id: string; tg: string; };
-
-const SPONSOR_CHANNELS = [
-  { name: "Канал Aterra Team", url: "https://t.me/AterraTeam_Pubg" },
-  { name: "Канал Twitch Ablom", url: "https://t.me/ABLOM_PUBGYT" },
-  //{ name: "UC bot", url: "https://t.me/atr_uc_bot" },
-];
-
-export default function AterraTour() {
-  const [step, setStep] = useState(1);
-  const [group, setGroup] = useState("");
-  const [status, setStatus] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showRules, setShowRules] = useState(false);
-
-  const [teamName, setTeamName] = useState("");
-  const [manager, setManager] = useState("");
-  const [captainTgId, setCaptainTgId] = useState("");
-  
-  const [players, setPlayers] = useState<PlayerData[]>(Array(5).fill({ name: "", id: "", tg: "" }));
-
-  const groups = [
-    { id: "A", time: "18:00 МСК" }, { id: "B", time: "21:00 МСК" },
-    { id: "C", time: "18:00 МСК" }, { id: "D", time: "21:00 МСК" },
-  ];
-
-  const handlePlayerChange = (index: number, field: keyof PlayerData, value: string) => {
-    const newPlayers = [...players];
-    newPlayers[index] = { ...newPlayers[index], [field]: value };
-    setPlayers(newPlayers);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    setStatus("Проверка подписки и отправка...");
-
-    try {
-      const res = await fetch("/api/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ teamName, group, players, manager, telegramId: captainTgId }),
-      });
-
-      const data = await res.json();
-
-      if (res.ok) {
-        setStatus("✅ Команда успешно зарегистрирована!");
-        setTeamName(""); setPlayers(Array(5).fill({ name: "", id: "", tg: "" })); setManager(""); setCaptainTgId("");
-      } else {
-        setStatus(`❌ ${data.error || "Ошибка при регистрации."}`);
-      }
-    } catch {
-      setStatus("❌ Ошибка сети.");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  return (
-    <div className="max-w-3xl mx-auto py-12 px-4">
-      <Link href="/tournaments" className="text-blue-400 hover:underline mb-6 inline-block">&larr; Назад к списку</Link>
-      
-      <div className="bg-zinc-900 p-8 rounded-xl border border-zinc-800 shadow-2xl">
-        <h1 className="text-3xl font-bold text-white mb-2 text-center">ATERRA TOUR</h1>
-        <p className="text-zinc-400 text-center mb-8">Регистрация участников</p>
-
-        <div className="mb-8">
-          <button type="button" onClick={() => setShowRules(!showRules)} className="w-full bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-3 px-4 rounded-lg flex justify-between items-center">
-            <span>📜 Регламент и правила</span>
-            <span>{showRules ? "▲ Скрыть" : "▼ Показать"}</span>
-          </button>
-          {showRules && (
-            <div className="mt-4 p-6 bg-zinc-950 rounded-lg border border-zinc-800 text-zinc-300 text-sm leading-relaxed whitespace-pre-wrap font-mono overflow-x-auto">
-              {`Регламент:
+const RULES_TEXT = `Регламент:
 
 Участие на наших турнирах означает согласие со всеми правилами и их изменениями.
 - Каждый капитан/менеджер обязан донести все пункты регламента до каждого участника наших практических игр.
@@ -85,7 +10,6 @@ export default function AterraTour() {
 - Незнание правил регламента не освобождает вас от ответственности!
 
 Система банов и предупреждений:
-             
 Команда, нарушившая правила, прописанные ниже - получает бан:
 - Отказ от слота во время игровой сессии.
 - Пропуск игровой сессии(2х и более карт).
@@ -102,7 +26,6 @@ export default function AterraTour() {
 - Тимминг (умышленное объедение с другими игроками/командами)  (-15 pts)
 
 Отстранение от игр организации навсегда!:
-
 - Использование эмулятора, сторонего ПО(читы) 
 - Использование ошибок игры(баг).
 - Передача сторонним лицам данных от игрового лобби 
@@ -110,14 +33,12 @@ export default function AterraTour() {
 - Так же запрещена тема политики, любая провокация связана с этим 
 
 Команда и игроки:
-                
 - Команда должна состоять не менее, чем из 3-х участников. 
 - Обязательное наличие 2/3, 3/4 (на до финальной стадии) клан-тегов, финал - 4/4. 
 - К турнирам допускаются аккаунты от 35 игрового уровня.
 - На случай вылета наблюдателя, каждая команда обязана сделать и скинуть свои результаты (скрином) в течении 20 минут. Если же окажется, что у вас нету скрина, pts за данную карту вам не засчитают.
 - Если команда подозревает другую игровую команду в нарушениях правил, они должны предоставить доказательства! 
 - Каждая команда обязана иметь видеозаписи продолжительностью минимум 3 минуты с голосами всех игроков на каждом матче и предоставить их по требованию организаторов, в случае возникновения каких-либо подозрений или спорных вопросов.
-
 - Все матчи проводятся на сервере Европа.
 - Продвинутое лобби.
 Режим squad | TPP SQUAD.
@@ -145,74 +66,159 @@ export default function AterraTour() {
 - +cap @tg скину/скинуть ссылку
 - Айди публикуется за 7-10 мин до начала игр.
 - Максимальная задержка 1-2 мин.
-В связи с техническими проблемами, хост имеет право отказать вам в задержке на определенной карте (или картах).`}
+В связи с техническими проблемами, хост имеет право отказать вам в задержке на определенной карте (или картах).`;
+
+const SPONSOR_CHANNELS = [
+  { name: "Канал Aterra Team", url: "https://t.me/AterraTeam_Pubg" },
+  { name: "Канал Twitch Ablom", url: "https://t.me/ABLOM_PUBGYT" },
+  //{ name: "UC bot", url: "https://t.me/atr_uc_bot" },
+];
+
+export default function AterraTour() {
+  const [tgId, setTgId] = useState<string | null>(null);
+  const [teams, setTeams] = useState<any[]>([]);
+  const [teamId, setTeamId] = useState<number | "">("");
+  const [group, setGroup] = useState("");
+  const [status, setStatus] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showRules, setShowRules] = useState(false);
+
+  useEffect(() => {
+    const stored = localStorage.getItem("tgId");
+    setTgId(stored);
+    if (stored) {
+      fetch("/api/teams", { headers: { "x-telegram-id": stored } })
+        .then((r) => r.json())
+        .then((d) => setTeams(d.teams || []));
+    }
+  }, []);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!tgId) {
+      setStatus("❌ Войдите в профиль");
+      return;
+    }
+    if (!teamId || !group) {
+      setStatus("❌ Выберите команду и группу");
+      return;
+    }
+    setIsSubmitting(true);
+    setStatus("Отправка...");
+    try {
+      const res = await fetch("/api/tournament-register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-telegram-id": tgId },
+        body: JSON.stringify({ slug: "aterra", teamId, group }),
+      });
+      const d = await res.json();
+      if (res.ok) {
+        setStatus("✅ Заявка отправлена на модерацию!");
+        setTeamId("");
+        setGroup("");
+      } else {
+        setStatus(`❌ ${d.error || "Ошибка"}`);
+      }
+    } catch {
+      setStatus("❌ Ошибка сети");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="max-w-3xl mx-auto py-12 px-4">
+      <Link href="/tournaments" className="text-blue-400 hover:underline mb-6 inline-block">&larr; Назад к списку</Link>
+
+      <div className="bg-zinc-900 p-8 rounded-xl border border-zinc-800 shadow-2xl">
+        <h1 className="text-3xl font-bold text-white mb-2 text-center">ATERRA TOUR</h1>
+        <p className="text-zinc-400 text-center mb-8">Регистрация участников</p>
+
+        <div className="mb-8">
+          <button
+            type="button"
+            onClick={() => setShowRules(!showRules)}
+            className="w-full bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-3 px-4 rounded-lg flex justify-between items-center"
+          >
+            <span>📜 Регламент и правила</span>
+            <span>{showRules ? "▲ Скрыть" : "▼ Показать"}</span>
+          </button>
+          {showRules && (
+            <div className="mt-4 p-6 bg-zinc-950 rounded-lg border border-zinc-800 text-zinc-300 text-sm leading-relaxed whitespace-pre-wrap font-mono overflow-x-auto">
+              {RULES_TEXT}
             </div>
           )}
         </div>
 
-        {step === 1 && (
-          <div className="flex flex-col items-center">
-            <h2 className="text-xl mb-6 text-white">Выберите группу:</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-lg">
-              {groups.map((g) => (
-                <button key={g.id} onClick={() => { setGroup(g.id); setStep(2); }} className="bg-zinc-800 hover:bg-blue-600 text-white py-4 px-6 rounded-xl flex flex-col items-center justify-center group">
-                  <span className="font-bold text-xl mb-1">Группа {g.id}</span>
-                  <span className="text-sm text-zinc-400 group-hover:text-blue-200">({g.time})</span>
-                </button>
-              ))}
-            </div>
+        {!tgId ? (
+          <div className="text-center">
+            <p className="text-zinc-300 mb-4">Чтобы подать заявку, войдите в профиль.</p>
+            <Link href="/profile" className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg inline-block">
+              Перейти в профиль
+            </Link>
           </div>
-        )}
-
-        {step === 2 && (
+        ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-            <div className="flex justify-between items-center mb-2 bg-zinc-800 p-3 rounded-lg">
-              <span className="text-blue-400 font-bold">Группа: {group}</span>
-              <button type="button" onClick={() => setStep(1)} className="text-sm text-zinc-400 hover:text-white underline">Изменить</button>
+            <div>
+              <label className="block text-sm font-medium text-zinc-300 mb-2">Выберите группу</label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {["A", "B", "C", "D"].map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setGroup(g)}
+                    className={`py-3 rounded-lg font-bold border transition-all ${
+                      group === g
+                        ? "bg-blue-600 border-blue-500 text-white"
+                        : "bg-zinc-800 border-zinc-700 text-zinc-300 hover:border-blue-500"
+                    }`}
+                  >
+                    Группа {g}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-zinc-300 mb-1">Название команды</label>
-              <input type="text" required value={teamName} onChange={(e) => setTeamName(e.target.value)} className="w-full px-4 py-2 border rounded-lg bg-zinc-800 border-zinc-700 text-white" placeholder="Например: No Mercy Required" />
-            </div>
-
-            <div className="bg-zinc-800/30 p-4 rounded-lg border border-zinc-700/50">
-              <label className="block text-sm font-medium text-zinc-300 mb-2">
-                Ваш числовой Telegram ID (Капитан) <span className="text-red-400">*</span>
-              </label>
-              <p className="text-xs text-zinc-400 mb-2">
-                Узнать ID можно у бота <a href="https://t.me/userinfobot" target="_blank" className="text-blue-400 underline">@userinfobot</a>. Это обязательно для проверки подписки.
-              </p>
-              <input type="text" required value={captainTgId} onChange={(e) => setCaptainTgId(e.target.value)} className="w-full px-4 py-2 border rounded-lg bg-zinc-800 border-zinc-700 text-white" placeholder="Например: 123456789" />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {players.map((player, index) => (
-                <div key={index} className="bg-zinc-800/50 p-4 rounded-lg border border-zinc-700/50">
-                  <h3 className="text-blue-400 font-bold mb-3">Игрок {index + 1} {index === 0 && "(Капитан)"}</h3>
-                  <div className="flex flex-col gap-2">
-                    <input type="text" required={index < 3} value={player.name} onChange={(e) => handlePlayerChange(index, "name", e.target.value)} className="w-full px-3 py-1.5 text-sm border rounded bg-zinc-800 border-zinc-700 text-white" placeholder={`Ник в PUBG ${index >= 3 ? '(необязательно)' : ''}`} />
-                    <input type="text" required={index < 3} value={player.id} onChange={(e) => handlePlayerChange(index, "id", e.target.value)} className="w-full px-3 py-1.5 text-sm border rounded bg-zinc-800 border-zinc-700 text-white" placeholder={`PUBG ID ${index >= 3 ? '(необязательно)' : ''}`} />
-                    <input type="text" required={index < 3} value={player.tg} onChange={(e) => handlePlayerChange(index, "tg", e.target.value)} className="w-full px-3 py-1.5 text-sm border rounded bg-zinc-800 border-zinc-700 text-white" placeholder={`Telegram (@username) ${index >= 3 ? '(необязательно)' : ''}`} />
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-zinc-300 mb-1">Менеджер (необязательно)</label>
-              <input type="text" value={manager} onChange={(e) => setManager(e.target.value)} className="w-full px-4 py-2 border rounded-lg bg-zinc-800 border-zinc-700 text-white" placeholder="Никнейм или Telegram" />
+              <label className="block text-sm font-medium text-zinc-300 mb-2">Выберите команду</label>
+              {teams.length === 0 ? (
+                <p className="text-zinc-400 text-sm">
+                  У вас пока нет команд.{" "}
+                  <Link href="/profile" className="text-blue-400 underline">Создайте команду в профиле</Link>.
+                </p>
+              ) : (
+                <select
+                  className="w-full px-4 py-2 border rounded-lg bg-zinc-800 border-zinc-700 text-white"
+                  value={teamId}
+                  onChange={(e) => setTeamId(e.target.value ? Number(e.target.value) : "")}
+                >
+                  <option value="">— Выберите команду —</option>
+                  {teams.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name} ({t.members?.length || 0} игр.)
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
             <div className="bg-blue-900/20 p-4 rounded-lg border border-blue-800/50">
               <p className="text-sm text-zinc-300 mb-2">Перед отправкой убедитесь, что вы подписаны на:</p>
               <ul className="list-disc list-inside text-sm text-blue-400">
-                {SPONSOR_CHANNELS.map((ch, i) => <li key={i}><a href={ch.url} target="_blank" className="hover:underline">{ch.name}</a></li>)}
+                {SPONSOR_CHANNELS.map((ch, i) => (
+                  <li key={i}>
+                    <a href={ch.url} target="_blank" rel="noreferrer" className="hover:underline">{ch.name}</a>
+                  </li>
+                ))}
               </ul>
             </div>
 
-            <button type="submit" disabled={isSubmitting} className="mt-2 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg disabled:opacity-50">
-              {isSubmitting ? "Проверка и отправка..." : "Зарегистрировать команду"}
+            <button
+              type="submit"
+              disabled={isSubmitting || teams.length === 0}
+              className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg disabled:opacity-50"
+            >
+              {isSubmitting ? "Отправка..." : "Подать заявку"}
             </button>
           </form>
         )}

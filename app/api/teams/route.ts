@@ -24,14 +24,13 @@ async function getMembers(db: any, teamId: number) {
   return res.rows;
 }
 
-// GET — команда текущего пользователя (одна)
 export async function GET(request: Request) {
   const tgId = request.headers.get("x-telegram-id");
   if (!tgId) return NextResponse.json({ team: null });
 
   const db = await getDb();
   try {
-    let team = await getTeamForUser(db, tgId);
+    const team = await getTeamForUser(db, tgId);
     if (!team) return NextResponse.json({ team: null });
 
     if (team.ownerTelegramId === tgId && !team.inviteCode) {
@@ -47,7 +46,6 @@ export async function GET(request: Request) {
   }
 }
 
-// POST — создать команду (только 1 на игрока)
 export async function POST(request: Request) {
   const tgId = request.headers.get("x-telegram-id");
   if (!tgId) return NextResponse.json({ error: "Не авторизован" }, { status: 401 });
@@ -90,13 +88,14 @@ export async function POST(request: Request) {
   }
 }
 
-// DELETE — владелец удаляет команду; участник выходит из команды
 export async function DELETE(request: Request) {
   const tgId = request.headers.get("x-telegram-id");
   if (!tgId) return NextResponse.json({ error: "Не авторизован" }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const teamId = searchParams.get("teamId");
+  const memberId = searchParams.get("memberId");
+
   if (!teamId) return NextResponse.json({ error: "Не указан teamId" }, { status: 400 });
 
   const db = await getDb();
@@ -105,13 +104,33 @@ export async function DELETE(request: Request) {
     const team = teamRes.rows[0];
     if (!team) return NextResponse.json({ error: "Команда не найдена" }, { status: 404 });
 
+    // Удаление конкретного участника — только капитан
+    if (memberId) {
+      if (team.ownerTelegramId !== tgId) {
+        return NextResponse.json({ error: "Только капитан может удалять участников" }, { status: 403 });
+      }
+      const del = await db.query(
+        `DELETE FROM "TeamMember"
+         WHERE "id" = $1 AND "teamId" = $2 AND "role" <> 'captain'
+         RETURNING *`,
+        [memberId, teamId]
+      );
+      if (del.rows.length === 0) {
+        return NextResponse.json({ error: "Участник не найден (или это капитан)" }, { status: 404 });
+      }
+      return NextResponse.json({ ok: true, deleted: "member" });
+    }
+
+    // Без memberId: капитан удаляет команду, участник выходит сам
     if (team.ownerTelegramId === tgId) {
       await db.query('DELETE FROM "Team" WHERE "id" = $1', [teamId]);
       return NextResponse.json({ ok: true, deleted: "team" });
     }
 
     const del = await db.query(
-      'DELETE FROM "TeamMember" WHERE "teamId" = $1 AND "telegramId" = $2 AND "role" <> \'captain\' RETURNING *',
+      `DELETE FROM "TeamMember"
+       WHERE "teamId" = $1 AND "telegramId" = $2 AND "role" <> 'captain'
+       RETURNING *`,
       [teamId, tgId]
     );
     if (del.rows.length === 0) {

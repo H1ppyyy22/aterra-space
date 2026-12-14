@@ -74,7 +74,6 @@ export default function Profile() {
       return;
     }
 
-    // register
     if (!tgIdInput.trim() || !password || !tgUsername.trim()) {
       setError("Заполните Telegram ID, username и пароль");
       return;
@@ -161,6 +160,22 @@ export default function Profile() {
       headers: { "x-telegram-id": tgId },
     });
     if (res.ok) loadTeam(tgId);
+  }
+
+  // 👇 НОВАЯ ФУНКЦИЯ: капитан исключает участника
+  async function removeMember(memberId: number) {
+    if (!team || !tgId) return;
+    if (!confirm("Исключить участника из команды?")) return;
+    const res = await fetch(`/api/teams?teamId=${team.id}&memberId=${memberId}`, {
+      method: "DELETE",
+      headers: { "x-telegram-id": tgId },
+    });
+    if (res.ok) {
+      loadTeam(tgId);
+    } else {
+      const d = await res.json().catch(() => ({}));
+      alert(d.error || "Не удалось исключить участника");
+    }
   }
 
   function copyInvite() {
@@ -340,9 +355,25 @@ export default function Profile() {
 
             <ul className="space-y-1 text-sm text-zinc-300">
               {team.members.map((m) => (
-                <li key={m.id} className="bg-zinc-800 px-3 py-1.5 rounded flex justify-between">
-                  <span>{m.gameNick} (PUBG ID: {m.pubgId}{m.tgUsername ? `, ${m.tgUsername}` : ""})</span>
-                  <span className="text-xs text-zinc-500">{m.role === "captain" ? "капитан" : "игрок"}</span>
+                <li key={m.id} className="bg-zinc-800 px-3 py-1.5 rounded flex justify-between items-center gap-2">
+                  <span>
+                    {m.gameNick} (PUBG ID: {m.pubgId}
+                    {m.tgUsername ? `, ${m.tgUsername}` : ""})
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <span className="text-xs text-zinc-500">
+                      {m.role === "captain" ? "капитан" : "игрок"}
+                    </span>
+                    {isOwner && m.role !== "captain" && (
+                      <button
+                        onClick={() => removeMember(m.id)}
+                        title="Исключить участника"
+                        className="text-red-400 hover:text-red-300 text-xs px-1"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>

@@ -2,6 +2,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
+const SPONSOR_CHANNELS = [
+  { name: "Канал Aterra Team", url: "https://t.me/AterraTeam_Pubg" },
+  { name: "Канал Twitch Ablom", url: "https://t.me/ABLOM_PUBGYT" },
+];
+
 const RULES_TEXT = `Регламент:
 
 Участие на наших турнирах означает согласие со всеми правилами и их изменениями.
@@ -68,19 +73,30 @@ const RULES_TEXT = `Регламент:
 - Максимальная задержка 1-2 мин.
 В связи с техническими проблемами, хост имеет право отказать вам в задержке на определенной карте (или картах).`;
 
-const SPONSOR_CHANNELS = [
-  { name: "Канал Aterra Team", url: "https://t.me/AterraTeam_Pubg" },
-  { name: "Канал Twitch Ablom", url: "https://t.me/ABLOM_PUBGYT" },
-];
+type TeamMember = {
+  id: number;
+  gameNick: string;
+  pubgId: string;
+  tgUsername?: string | null;
+  role?: string;
+};
+
+type Team = {
+  id: number;
+  name: string;
+  ownerTelegramId: string;
+  inviteCode?: string | null;
+  members?: TeamMember[];
+};
 
 export default function AterraTour() {
   const [tgId, setTgId] = useState<string | null>(null);
-  const [teams, setTeams] = useState<any[]>([]);
-  const [teamId, setTeamId] = useState<number | "">("");
+  const [team, setTeam] = useState<Team | null>(null);
   const [group, setGroup] = useState("");
   const [status, setStatus] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showRules, setShowRules] = useState(false);
+  const [loadingTeam, setLoadingTeam] = useState(true);
 
   useEffect(() => {
     const stored = localStorage.getItem("tgId");
@@ -88,35 +104,51 @@ export default function AterraTour() {
     if (stored) {
       fetch("/api/teams", { headers: { "x-telegram-id": stored } })
         .then((r) => r.json())
-        .then((d) => setTeams(d.teams || []));
+        .then((d) => setTeam(d.team || null))
+        .finally(() => setLoadingTeam(false));
+    } else {
+      setLoadingTeam(false);
     }
   }, []);
 
+  const membersCount = team?.members?.length || 0;
+  const canSubmit = !!tgId && !!team && membersCount >= 3 && !!group && !isSubmitting;
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+
     if (!tgId) {
-      setStatus("❌ Войдите в профиль");
+      setStatus("❌ Войдите в профиль, чтобы подать заявку");
       return;
     }
-    if (!teamId || !group) {
-      setStatus("❌ Выберите команду и группу");
+    if (!team) {
+      setStatus("❌ У вас нет команды. Создайте её в профиле.");
       return;
     }
+    if (membersCount < 3) {
+      setStatus("❌ В команде должно быть минимум 3 участника. Пригласите игроков по ссылке в профиле.");
+      return;
+    }
+    if (!group) {
+      setStatus("❌ Выберите группу");
+      return;
+    }
+
     setIsSubmitting(true);
     setStatus("Отправка...");
+
     try {
       const res = await fetch("/api/tournament-register", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-telegram-id": tgId },
-        body: JSON.stringify({ slug: "aterra", teamId, group }),
+        body: JSON.stringify({ slug: "aterra", teamId: team.id, group }),
       });
       const d = await res.json();
       if (res.ok) {
-        setStatus("✅ Заявка отправлена на модерацию!");
-        setTeamId("");
+        setStatus("✅ Заявка отправлена на модерацию! Мы уведомим вас о решении.");
         setGroup("");
       } else {
-        setStatus(`❌ ${d.error || "Ошибка"}`);
+        setStatus(`❌ ${d.error || "Ошибка при регистрации"}`);
       }
     } catch {
       setStatus("❌ Ошибка сети");
@@ -127,7 +159,9 @@ export default function AterraTour() {
 
   return (
     <div className="max-w-3xl mx-auto py-12 px-4">
-      <Link href="/tournaments" className="text-blue-400 hover:underline mb-6 inline-block">&larr; Назад к списку</Link>
+      <Link href="/tournaments" className="text-blue-400 hover:underline mb-6 inline-block">
+        &larr; Назад к списку
+      </Link>
 
       <div className="bg-zinc-900 p-8 rounded-xl border border-zinc-800 shadow-2xl">
         <h1 className="text-3xl font-bold text-white mb-2 text-center">ATERRA TOUR</h1>
@@ -152,12 +186,18 @@ export default function AterraTour() {
         {!tgId ? (
           <div className="text-center">
             <p className="text-zinc-300 mb-4">Чтобы подать заявку, войдите в профиль.</p>
-            <Link href="/profile" className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg inline-block">
+            <Link
+              href="/profile"
+              className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg inline-block"
+            >
               Перейти в профиль
             </Link>
           </div>
+        ) : loadingTeam ? (
+          <p className="text-zinc-400 text-center">Загрузка команды...</p>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+            {/* Группа */}
             <div>
               <label className="block text-sm font-medium text-zinc-300 mb-2">Выберите группу</label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -178,35 +218,50 @@ export default function AterraTour() {
               </div>
             </div>
 
+            {/* Команда */}
             <div>
-              <label className="block text-sm font-medium text-zinc-300 mb-2">Выберите команду</label>
-              {teams.length === 0 ? (
-                <p className="text-zinc-400 text-sm">
-                  У вас пока нет команд.{" "}
-                  <Link href="/profile" className="text-blue-400 underline">Создайте команду в профиле</Link>.
-                </p>
+              <label className="block text-sm font-medium text-zinc-300 mb-2">Ваша команда</label>
+              {!team ? (
+                <div className="bg-zinc-800/50 p-4 rounded-lg">
+                  <p className="text-zinc-400 text-sm">
+                    У вас нет команды.{" "}
+                    <Link href="/profile" className="text-blue-400 underline">
+                      Создайте её в профиле
+                    </Link>{" "}
+                    и пригласите участников по ссылке.
+                  </p>
+                </div>
               ) : (
-                <select
-                  className="w-full px-4 py-2 border rounded-lg bg-zinc-800 border-zinc-700 text-white"
-                  value={teamId}
-                  onChange={(e) => setTeamId(e.target.value ? Number(e.target.value) : "")}
-                >
-                  <option value="">— Выберите команду —</option>
-                  {teams.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name} ({t.members?.length || 0} игр.)
-                    </option>
-                  ))}
-                </select>
+                <div className="bg-zinc-800/50 p-4 rounded-lg border border-zinc-700/50">
+                  <h3 className="font-bold text-blue-400 mb-2">{team.name}</h3>
+                  <ul className="text-sm text-zinc-300 space-y-1">
+                    {team.members?.map((m, i) => (
+                      <li key={m.id}>
+                        {i + 1}. {m.gameNick} (PUBG ID: {m.pubgId}
+                        {m.tgUsername ? `, ${m.tgUsername}` : ""})
+                      </li>
+                    ))}
+                  </ul>
+                  {membersCount < 3 && (
+                    <p className="text-red-400 text-xs mt-2">
+                      ⚠️ Нужно минимум 3 участника. Пригласите друзей в профиле (ссылка-приглашение).
+                    </p>
+                  )}
+                </div>
               )}
             </div>
 
+            {/* Спонсоры */}
             <div className="bg-blue-900/20 p-4 rounded-lg border border-blue-800/50">
-              <p className="text-sm text-zinc-300 mb-2">Перед отправкой убедитесь, что вы подписаны на:</p>
+              <p className="text-sm text-zinc-300 mb-2">
+                Перед отправкой убедитесь, что вы подписаны на:
+              </p>
               <ul className="list-disc list-inside text-sm text-blue-400">
                 {SPONSOR_CHANNELS.map((ch, i) => (
                   <li key={i}>
-                    <a href={ch.url} target="_blank" rel="noreferrer" className="hover:underline">{ch.name}</a>
+                    <a href={ch.url} target="_blank" rel="noreferrer" className="hover:underline">
+                      {ch.name}
+                    </a>
                   </li>
                 ))}
               </ul>
@@ -214,7 +269,7 @@ export default function AterraTour() {
 
             <button
               type="submit"
-              disabled={isSubmitting || teams.length === 0}
+              disabled={!canSubmit}
               className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg disabled:opacity-50"
             >
               {isSubmitting ? "Отправка..." : "Подать заявку"}
@@ -222,7 +277,9 @@ export default function AterraTour() {
           </form>
         )}
 
-        {status && <p className="mt-6 text-center font-bold text-lg text-zinc-200">{status}</p>}
+        {status && (
+          <p className="mt-6 text-center font-bold text-lg text-zinc-200">{status}</p>
+        )}
       </div>
     </div>
   );

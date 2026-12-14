@@ -1,16 +1,29 @@
 "use client";
 import { useEffect, useState } from "react";
 
-type Member = { id: number; gameNick: string; pubgId: string; tgUsername?: string | null; role: string; telegramId?: string | null; };
-type Team = { id: number; name: string; ownerTelegramId: string; inviteCode?: string | null; members: Member[]; };
+type Member = {
+  id: number;
+  gameNick: string;
+  pubgId: string;
+  tgUsername?: string | null;
+  role: string;
+};
+type Team = {
+  id: number;
+  name: string;
+  ownerTelegramId: string;
+  inviteCode?: string | null;
+  members: Member[];
+};
 
 export default function Profile() {
   const [user, setUser] = useState<any>(null);
   const [tgId, setTgId] = useState<string | null>(null);
   const [team, setTeam] = useState<Team | null>(null);
 
+  const [mode, setMode] = useState<"login" | "register">("login");
   const [tgInput, setTgInput] = useState("");
-  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [gameNick, setGameNick] = useState("");
   const [pubgId, setPubgId] = useState("");
@@ -35,7 +48,7 @@ export default function Profile() {
       setDisplayName(d.user.displayName || "");
       setGameNick(d.user.gameNick || "");
       setPubgId(d.user.pubgId || "");
-      setTgUsername(d.user.tgUsername || d.user.username || "");
+      setTgUsername(d.user.tgUsername || "");
       loadTeam(id);
     } else {
       setUser(null);
@@ -48,27 +61,40 @@ export default function Profile() {
     setTeam(d.team || null);
   }
 
-  async function auth(action: "register" | "login") {
+  async function submitAuth(e: React.FormEvent) {
+    e.preventDefault();
     setError("");
+    if (!tgInput.trim() || !password) {
+      setError("Заполните Telegram ID и пароль");
+      return;
+    }
+
+    const body: any = {
+      action: mode,
+      telegramId: tgInput.trim(),
+      password,
+    };
+    if (mode === "register") {
+      body.displayName = displayName;
+      body.gameNick = gameNick;
+      body.pubgId = pubgId;
+      body.tgUsername = tgUsername;
+    }
+
     const res = await fetch("/api/auth", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action,
-        telegramId: tgInput.trim(),
-        username,
-        displayName,
-        gameNick,
-        pubgId,
-        tgUsername,
-      }),
+      body: JSON.stringify(body),
     });
     const d = await res.json();
     if (res.ok) {
       localStorage.setItem("tgId", tgInput.trim());
       setTgId(tgInput.trim());
+      setPassword("");
       loadUser(tgInput.trim());
-    } else setError(d.error || "Ошибка");
+    } else {
+      setError(d.error || "Ошибка");
+    }
   }
 
   async function saveProfile() {
@@ -145,23 +171,86 @@ export default function Profile() {
   if (!user) {
     return (
       <div className="max-w-md mx-auto p-8 py-16">
-        <h1 className="text-3xl font-bold mb-6 text-white text-center">Вход / Регистрация</h1>
-        <div className="bg-zinc-900 p-6 rounded-xl border border-zinc-800 space-y-3">
-          <p className="text-sm text-zinc-400">
-            Перед регистрацией запустите бота <b className="text-zinc-200">@aterratoutbot</b> командой <code>/start</code> и подпишитесь на каналы спонсоров.
-          </p>
-          <input className="w-full px-3 py-2 bg-zinc-800 rounded text-white" placeholder="Telegram ID (число)" value={tgInput} onChange={(e) => setTgInput(e.target.value)} />
-          <input className="w-full px-3 py-2 bg-zinc-800 rounded text-white" placeholder="Username (необязательно)" value={username} onChange={(e) => setUsername(e.target.value)} />
-          <input className="w-full px-3 py-2 bg-zinc-800 rounded text-white" placeholder="Отображаемое имя" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
-          <input className="w-full px-3 py-2 bg-zinc-800 rounded text-white" placeholder="Ник в PUBG" value={gameNick} onChange={(e) => setGameNick(e.target.value)} />
-          <input className="w-full px-3 py-2 bg-zinc-800 rounded text-white" placeholder="PUBG ID" value={pubgId} onChange={(e) => setPubgId(e.target.value)} />
-          <input className="w-full px-3 py-2 bg-zinc-800 rounded text-white" placeholder="@telegram (необязательно)" value={tgUsername} onChange={(e) => setTgUsername(e.target.value)} />
-          {error && <p className="text-red-400 text-sm">{error}</p>}
-          <div className="flex gap-2">
-            <button onClick={() => auth("register")} className="flex-1 bg-blue-600 hover:bg-blue-700 py-2 rounded font-bold text-white">Зарегистрироваться</button>
-            <button onClick={() => auth("login")} className="flex-1 bg-zinc-700 hover:bg-zinc-600 py-2 rounded font-bold text-white">Войти</button>
+        <h1 className="text-3xl font-bold mb-6 text-white text-center">
+          {mode === "login" ? "Вход" : "Регистрация"}
+        </h1>
+        <form onSubmit={submitAuth} className="bg-zinc-900 p-6 rounded-xl border border-zinc-800 space-y-3">
+          <div className="text-sm text-zinc-400 space-y-1">
+            <p>
+              Telegram ID — это <b>числовое значение</b>, а не @username. Узнать его можно у бота{" "}
+              <a href="https://t.me/userinfobot" target="_blank" className="text-blue-400 underline">
+                @userinfobot
+              </a>{" "}
+              — нажмите Start, бот пришлёт «Id: …».
+            </p>
+            {mode === "register" && (
+              <p>
+                Перед регистрацией запустите бота{" "}
+                <b className="text-zinc-200">@aterratoutbot</b> командой <code>/start</code> и
+                подпишитесь на каналы спонсоров.
+              </p>
+            )}
           </div>
-        </div>
+
+          <input
+            className="w-full px-3 py-2 bg-zinc-800 rounded text-white"
+            placeholder="Telegram ID (число, например 8956750129)"
+            value={tgInput}
+            onChange={(e) => setTgInput(e.target.value)}
+          />
+          <input
+            type="password"
+            className="w-full px-3 py-2 bg-zinc-800 rounded text-white"
+            placeholder="Пароль (минимум 6 символов)"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+
+          {mode === "register" && (
+            <>
+              <input
+                className="w-full px-3 py-2 bg-zinc-800 rounded text-white"
+                placeholder="Отображаемое имя"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+              />
+              <input
+                className="w-full px-3 py-2 bg-zinc-800 rounded text-white"
+                placeholder="Ник в PUBG"
+                value={gameNick}
+                onChange={(e) => setGameNick(e.target.value)}
+              />
+              <input
+                className="w-full px-3 py-2 bg-zinc-800 rounded text-white"
+                placeholder="PUBG ID"
+                value={pubgId}
+                onChange={(e) => setPubgId(e.target.value)}
+              />
+              <input
+                className="w-full px-3 py-2 bg-zinc-800 rounded text-white"
+                placeholder="@telegram (одно поле)"
+                value={tgUsername}
+                onChange={(e) => setTgUsername(e.target.value)}
+              />
+            </>
+          )}
+
+          {error && <p className="text-red-400 text-sm">{error}</p>}
+
+          <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 py-2 rounded font-bold text-white">
+            {mode === "login" ? "Войти" : "Зарегистрироваться"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode(mode === "login" ? "register" : "login");
+              setError("");
+            }}
+            className="w-full text-sm text-zinc-400 hover:text-white underline"
+          >
+            {mode === "login" ? "Нет аккаунта? Зарегистрироваться" : "Уже есть аккаунт? Войти"}
+          </button>
+        </form>
       </div>
     );
   }
@@ -172,10 +261,11 @@ export default function Profile() {
     <div className="max-w-4xl mx-auto p-8 py-16">
       <div className="flex justify-between items-center mb-8">
         <h1 className="text-4xl font-bold text-white">Профиль</h1>
-        <button onClick={logout} className="text-sm text-zinc-400 hover:text-white underline">Выйти</button>
+        <button onClick={logout} className="text-sm text-zinc-400 hover:text-white underline">
+          Выйти
+        </button>
       </div>
 
-      {/* Данные игрока */}
       <div className="bg-zinc-900 p-6 rounded-xl border border-zinc-800 mb-8">
         <h2 className="text-xl font-bold mb-4 text-white">Данные игрока</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -188,13 +278,13 @@ export default function Profile() {
         <button onClick={saveProfile} className="mt-4 bg-blue-600 hover:bg-blue-700 px-5 py-2 rounded font-bold text-white">
           Сохранить
         </button>
-        <p className="text-zinc-500 text-xs mt-2">Telegram ID: {user.telegramId} {user.isAdmin && "· 👑 Админ"}</p>
+        <p className="text-zinc-500 text-xs mt-2">
+          Telegram ID: {user.telegramId} {user.isAdmin && "· 👑 Админ"}
+        </p>
       </div>
 
-      {/* Команда */}
       <div className="bg-zinc-900 p-6 rounded-xl border border-zinc-800">
         <h2 className="text-xl font-bold mb-4 text-white">Команда</h2>
-
         {!team ? (
           <>
             <p className="text-zinc-400 text-sm mb-3">У вас пока нет команды. Можно создать только одну.</p>
@@ -236,7 +326,9 @@ export default function Profile() {
             </ul>
 
             {team.members.length < 3 && (
-              <p className="text-red-400 text-xs mt-3">⚠️ Для турнира нужно минимум 3 участника. Пригласите друзей по ссылке.</p>
+              <p className="text-red-400 text-xs mt-3">
+                ⚠️ Для турнира нужно минимум 3 участника. Пригласите друзей по ссылке.
+              </p>
             )}
           </>
         )}

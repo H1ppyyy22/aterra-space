@@ -1,36 +1,35 @@
 "use client";
 import { useEffect, useState } from "react";
 
-type Platform = "twitch" | "youtube" | "tiktok";
+type Platform = "twitch" | "tiktok";
 
 type Stream = {
   platform: Platform;
-  channel: string; // Twitch/Kick-ник, ID видео YouTube или @ник/ID видео TikTok
+  channel: string; // Twitch-ник, @ник или числовой ID видео TikTok
   title: string;
 };
 
 const STREAMS: Stream[] = [
   { platform: "twitch", channel: "aterrateam", title: "Aterra Team — Twitch" },
-  { platform: "youtube", channel: "dQw4w9WgXcQ", title: "Aterra Live — YouTube" },
   { platform: "tiktok", channel: "@aterrateam", title: "Aterra Team — TikTok" },
 ];
 
-function buildEmbedUrl(stream: Stream, hostname: string) {
+function buildEmbedUrl(stream: Stream, hostname: string): string {
   if (stream.platform === "twitch") {
     return `https://player.twitch.tv/?channel=${stream.channel}&parent=${hostname}&autoplay=false`;
   }
-  if (stream.platform === "youtube") {
-    return `https://www.youtube.com/embed/${stream.channel}?autoplay=0&rel=0`;
-  }
+
   // TikTok:
-  // - если channel начинается с @ → профиль (заодно покажет live, если стример в эфире)
-  // - если это числовой ID видео → embed-плеер конкретного ролика
+  // - @ник → профиль (покажет live, если стример в эфире)
+  // - числовой ID → embed конкретного видео
   if (stream.channel.startsWith("@")) {
-    return `https://www.tiktok.com/embed/${@aterrateam}`;
+    return `https://www.tiktok.com/embed/${stream.channel}`;
   }
+
   if (/^\d+$/.test(stream.channel)) {
-    return `https://www.tiktok.com/embed/v2/${@tiktokmictian}`;
+    return `https://www.tiktok.com/embed/v2/${stream.channel}`;
   }
+
   return `https://www.tiktok.com/embed/@${stream.channel}`;
 }
 
@@ -41,7 +40,7 @@ export default function Streams() {
     let cancelled = false;
 
     (async () => {
-      await Promise.resolve(); // уводим setState из синхронного тела эффекта
+      await Promise.resolve();
       if (cancelled) return;
       setHostname(window.location.hostname);
     })();

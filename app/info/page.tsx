@@ -8,9 +8,22 @@ type NewsItem = {
   createdAt: string;
 };
 
+type User = {
+  id: number;
+  telegramId: string;
+  username: string | null;
+  displayName: string | null;
+  gameNick: string | null;
+  pubgId: string | null;
+  tgUsername: string | null;
+  isAdmin: boolean;
+  verified: boolean;
+  createdAt: string;
+};
+
 export default function Info() {
   const [news, setNews] = useState<NewsItem[]>([]);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [tgId, setTgId] = useState<string | null>(null);
@@ -19,32 +32,49 @@ export default function Info() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const stored = localStorage.getItem("tgId");
-    setTgId(stored);
-    loadNews();
-    if (stored) {
-      fetch("/api/auth", { headers: { "x-telegram-id": stored } })
-        .then((r) => r.json())
-        .then((d) => setUser(d.user))
-        .catch(() => {});
-    }
-  }, []);
+    let cancelled = false;
 
-  async function loadNews() {
-    setLoadingNews(true);
-    setError("");
-    try {
-      const res = await fetch("/api/news", { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const d = await res.json();
-      setNews(d.news || []);
-    } catch (e: any) {
-      setError("Не удалось загрузить новости: " + (e?.message || "ошибка"));
-      setNews([]);
-    } finally {
-      setLoadingNews(false);
-    }
-  }
+    (async () => {
+      // уводим первый setState из синхронной части эффекта
+      await Promise.resolve();
+      if (cancelled) return;
+
+      const stored =
+        typeof window !== "undefined" ? localStorage.getItem("tgId") : null;
+      setTgId(stored);
+
+      setLoadingNews(true);
+      try {
+        const res = await fetch("/api/news", { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const d = await res.json();
+        if (!cancelled) setNews(d.news || []);
+      } catch (e: unknown) {
+        if (!cancelled) {
+          const msg = e instanceof Error ? e.message : "ошибка сети";
+          setError(`Не удалось загрузить новости: ${msg}`);
+        }
+      } finally {
+        if (!cancelled) setLoadingNews(false);
+      }
+
+      if (stored) {
+        try {
+          const r = await fetch("/api/auth", {
+            headers: { "x-telegram-id": stored },
+          });
+          const d = await r.json();
+          if (!cancelled) setUser(d.user);
+        } catch {
+          // не критично
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function publish() {
     if (!title.trim() || !content.trim()) return;
@@ -68,8 +98,9 @@ export default function Info() {
       } else {
         setError(d.error || "Ошибка публикации");
       }
-    } catch (e: any) {
-      setError("Ошибка сети: " + (e?.message || ""));
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : "";
+      setError(`Ошибка сети: ${msg}`);
     } finally {
       setLoading(false);
     }
@@ -82,8 +113,9 @@ export default function Info() {
       method: "DELETE",
       headers: { "x-telegram-id": tgId },
     });
-    if (res.ok) setNews(news.filter((n) => n.id !== id));
-    else {
+    if (res.ok) {
+      setNews(news.filter((n) => n.id !== id));
+    } else {
       const d = await res.json().catch(() => ({}));
       alert(d.error || "Не удалось удалить");
     }
@@ -132,13 +164,20 @@ export default function Info() {
               <div className="flex justify-between items-start mb-2">
                 <h2 className="text-2xl font-bold text-white">{n.title}</h2>
                 {user?.isAdmin && (
-                  <button onClick={() => remove(n.id)} className="text-red-400 hover:text-red-300 text-sm">
+                  <button
+                    onClick={() => remove(n.id)}
+                    className="text-red-400 hover:text-red-300 text-sm"
+                    title="Удалить новость"
+                  >
                     ✕
                   </button>
                 )}
               </div>
               <p className="text-zinc-300 whitespace-pre-wrap">{n.content}</p>
-              <p className="text-xs text-zinc-500 mt-4">
+              <p
+                className="text-xs text-zinc-500 mt-4"
+                suppressHydrationWarning
+              >
                 {new Date(n.createdAt).toLocaleString("ru-RU")}
               </p>
             </div>

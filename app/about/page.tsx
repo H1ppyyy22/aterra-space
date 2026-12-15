@@ -7,10 +7,7 @@ export default function About() {
 
       <div className="bg-zinc-900 p-8 md:p-12 rounded-xl border border-zinc-800 shadow-2xl space-y-6">
         <p className="text-lg leading-relaxed text-zinc-300">
-          <strong className="text-white">Aterra Space</strong> — это не просто клан, это
-          сообщество единомышленников, объединённых любовью к PUBG Mobile. Мы начинали как
-          небольшая команда друзей, а сегодня организуем турниры, проводим яркие шоу и помогаем
-          расти другим игрокам.
+          <strong className="text-white">Aterra Space</strong>
         </p>
 
         <p className="text-lg leading-relaxed text-zinc-300">

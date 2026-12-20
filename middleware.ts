@@ -48,7 +48,7 @@ const MAINTENANCE_HTML = `<!doctype html>
         окончания работ сайт и бот снова будут доступны.
       </p>
       <p>Пожалуйста, зайдите позже.</p>
-      <div class="footer">Aterra Space · 2025</div>
+      <div class="footer">No Mercy Requred · </div>
     </div>
   </body>
 </html>`;

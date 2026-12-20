@@ -48,7 +48,7 @@ const MAINTENANCE_HTML = `<!doctype html>
         окончания работ сайт и бот снова будут доступны.
       </p>
       <p>Пожалуйста, зайдите позже.</p>
-      <div class="footer">No Mercy Required · </div>
+      <div class="footer">No Mercy Required team · </div>
     </div>
   </body>
 </html>`;
